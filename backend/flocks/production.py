@@ -7,8 +7,9 @@ from django.views.decorators.http import require_GET
 from accounts.views import failure
 from .models import Flock, House, DailyRecord, DailyRevision
 from .views import scoped, mutation, integer, string
+from .inventory import feed_changes, apply_movement
 
-FIELDS = ("eggs", "broken", "feed_grams", "losses", "weighed_count", "weighed_grams", "notes")
+FIELDS = ("eggs", "broken", "feed_grams", "losses", "weighed_count", "weighed_grams", "notes", "feed_item_id")
 
 
 def total_losses(query):
@@ -36,7 +37,7 @@ def day_data(lot, day):
     start = lot.initial_count - total_losses(lot.daily_records.filter(day__lt=day))
     data = record_data(record) if record else {
         "day": day.isoformat(), "version": 0, "eggs": 0, "broken": 0, "feed_grams": 0, "losses": 0,
-        "weighed_count": 0, "weighed_grams": 0, "notes": "", "saleable_eggs": 0, "average_weight_grams": None}
+        "weighed_count": 0, "weighed_grams": 0, "notes": "", "feed_item_id": None, "saleable_eggs": 0, "average_weight_grams": None}
     data["start_count"] = start
     data["end_count"] = start - data["losses"]
     data["laying_rate"] = round(data["eggs"] / start * 100, 2) if start and lot.kind == "pondeuses" else None
@@ -88,6 +89,10 @@ def save_daily(data, exploitation):
     if bool(values["weighed_count"]) != bool(values["weighed_grams"]):
         return failure("Renseignez le nombre pesé et le poids total, ou laissez les deux à zéro.")
     record = lot.daily_records.filter(day=day).first()
+    item_id = integer(data, "feed_item_id", 0, 2**63-1, (record.feed_item_id or 0) if record else 0)
+    values["feed_item_id"] = item_id or None
+    if item_id and not values["feed_grams"]:
+        values["feed_item_id"] = None
     if record and all(getattr(record, key) == value for key, value in values.items()):
         return JsonResponse(day_data(lot, day))
     if version != (record.version if record else 0):
@@ -111,6 +116,7 @@ def save_daily(data, exploitation):
     other_occupied = house.flocks.exclude(pk=lot.pk).aggregate(total=Sum("living_count"))["total"] or 0
     if other_occupied + new_living > house.capacity:
         return failure("Cette correction dépasserait la capacité du poulailler.", 409)
+    changes = feed_changes(exploitation, record, values["feed_item_id"], values["feed_grams"])
     created = record is None
     if created:
         record = DailyRecord.objects.create(flock=lot, day=day, **values)
@@ -120,6 +126,8 @@ def save_daily(data, exploitation):
         record.version += 1
         record.save()
     DailyRevision.objects.create(record=record, version=record.version, snapshot=values)
+    for item, delta in changes:
+        apply_movement(item, delta, f"daily:{record.pk}:{record.version}", "Alimentation du lot " + lot.reference)
     lot.living_count = new_living
     lot.save(update_fields=["living_count"])
     return JsonResponse(day_data(lot, day), status=201 if created else 200)

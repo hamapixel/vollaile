@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react'
-import {Bird,House as HouseIcon,Layers,Plus,ArrowLeft,MapPin,CalendarDays,Search,ChevronRight,Egg,Wheat,Activity,ClipboardList} from 'lucide-react'
+import {Bird,House as HouseIcon,Layers,Plus,ArrowLeft,MapPin,CalendarDays,Search,ChevronRight,Egg,Wheat,Activity,ClipboardList,Syringe,Package} from 'lucide-react'
 import {flockRequest,kinds,occupation,today} from './flocks'
 import type {Overview,Kind} from './flocks'
 import type {Account} from './auth'
@@ -7,7 +7,7 @@ import type {Account} from './auth'
 type Tab='lots'|'houses'|'farms'
 type Form='farm'|'house'|'lot'
 const number=(n:number)=>new Intl.NumberFormat('fr-ML').format(n)
-export default function FarmWorkspace({user,page,token,onLots,onDaily}:{user:Account;page:'Accueil'|'Lots';token:string;onLots:()=>void;onDaily:()=>void}){
+export default function FarmWorkspace({user,page,token,onLots,onDaily,onHealth,onStock}:{user:Account;page:'Accueil'|'Lots';token:string;onLots:()=>void;onDaily:()=>void;onHealth:()=>void;onStock:()=>void}){
  const [data,setData]=useState<Overview|null>(null)
  const [loading,setLoading]=useState(true)
  const [error,setError]=useState('')
@@ -69,6 +69,8 @@ export default function FarmWorkspace({user,page,token,onLots,onDaily}:{user:Acc
  <h2 className="workspace-greeting">Bonjour, {user.name}</h2>
  <div className="metrics">{[{label:'Volailles vivantes',value:number(data.living_count),Icon:Bird},{label:user.exploitation.activities.includes('pondeuses')?'Œufs du jour':'Lots enregistrés',value:number(user.exploitation.activities.includes('pondeuses')?data.today.eggs:data.lots.length),Icon:user.exploitation.activities.includes('pondeuses')?Egg:Layers},{label:'Aliment du jour',value:number(data.today.feed_grams/1000)+' kg',Icon:Wheat},{label:'Mortalité du jour',value:number(data.today.losses),Icon:Activity}].map(({label,value,Icon})=><article className="metric" key={label}><Icon size={26}/><span>{label}</span><strong>{value}</strong></article>)}</div>
  {data.lots.length>0?<div className="daily-actions"><button className="primary" onClick={onDaily}><ClipboardList size={20}/> Saisir la journée</button><button className="secondary-action" onClick={()=>open('lot')}><Plus size={18}/> Ajouter un lot</button></div>:<button className="primary" onClick={()=>open(next)}><Plus size={20}/>{next==='farm'?'Créer ma première ferme':next==='house'?'Ajouter un poulailler':'Ajouter un lot'}</button>}
+ {data.alerts.health_due+data.alerts.health_upcoming>0&&<button className="alert" onClick={onHealth}><Syringe size={24}/><span><strong>Suivi sanitaire</strong><small>{data.alerts.health_due} à faire ou en retard · {data.alerts.health_upcoming} à venir</small></span><ChevronRight size={18}/></button>}
+ {data.alerts.low_stock>0&&<button className="alert" style={{marginTop:8}} onClick={onStock}><Package size={24}/><span><strong>Stocks faibles</strong><small>{data.alerts.low_stock} produit(s) à vérifier</small></span><ChevronRight size={18}/></button>}
  {data.lots.length>0&&<><div className="section-head"><h2>Derniers lots</h2><button className="small-action" onClick={onLots}>Tout voir <ChevronRight size={16}/></button></div>{data.lots.slice(0,3).map(l=><article className="farm-card" key={l.id}><Bird size={26}/><div><strong>{l.reference}</strong><small>{kinds.find(k=>k.id===l.kind)?.label} · {l.age_days} j</small></div><strong>{number(l.living_count)}</strong></article>)}</>}
  </>:<>
  <div className="farm-tabs" role="group" aria-label="Gestion de l’élevage">{([{id:'lots',label:'Lots'},{id:'houses',label:'Poulaillers'},{id:'farms',label:'Fermes'}] as const).map(t=><button key={t.id} className={tab===t.id?'selected':''} aria-pressed={tab===t.id} onClick={()=>{setTab(t.id);setQuery('');setNotice('')}}>{t.label}</button>)}</div>

@@ -60,6 +60,7 @@ class DailyRecord(models.Model):
     eggs = models.PositiveIntegerField(default=0)
     broken = models.PositiveIntegerField(default=0)
     feed_grams = models.PositiveBigIntegerField(default=0)
+    feed_item = models.ForeignKey("StockItem", null=True, blank=True, on_delete=models.PROTECT, related_name="daily_records")
     losses = models.PositiveIntegerField(default=0)
     weighed_count = models.PositiveIntegerField(default=0)
     weighed_grams = models.PositiveBigIntegerField(default=0)
@@ -83,3 +84,39 @@ class DailyRevision(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["record", "version"], name="unique_daily_revision")]
+
+
+class StockItem(models.Model):
+    exploitation = models.ForeignKey(Exploitation, on_delete=models.PROTECT, related_name="stock_items")
+    name = models.CharField(max_length=100)
+    category = models.CharField(max_length=16, choices=[("feed","Aliment"),("vaccine","Vaccin"),("medicine","Médicament"),("other","Autre")])
+    balance = models.PositiveBigIntegerField(default=0)
+    threshold = models.PositiveBigIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["exploitation","name"], name="unique_stock_item_name")]
+
+
+class StockMovement(models.Model):
+    item = models.ForeignKey(StockItem, on_delete=models.PROTECT, related_name="movements")
+    delta = models.BigIntegerField()
+    source = models.CharField(max_length=120)
+    notes = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["item","source"], name="unique_stock_movement_source"),
+                       models.CheckConstraint(condition=~models.Q(delta=0), name="stock_movement_nonzero")]
+
+
+class HealthTask(models.Model):
+    flock = models.ForeignKey(Flock, on_delete=models.PROTECT, related_name="health_tasks")
+    title = models.CharField(max_length=120)
+    due_date = models.DateField()
+    completed_date = models.DateField(null=True, blank=True)
+    notes = models.CharField(max_length=500, blank=True)
+    item = models.ForeignKey(StockItem, null=True, blank=True, on_delete=models.PROTECT)
+    quantity = models.PositiveBigIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["flock","title","due_date"], name="unique_health_task")]

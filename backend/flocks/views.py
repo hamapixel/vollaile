@@ -1,7 +1,7 @@
 from datetime import date
 from functools import wraps
 from django.db import IntegrityError, transaction
-from django.db.models import Sum
+from django.db.models import Sum, F
 from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -9,7 +9,7 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET, require_POST
 from accounts.models import Exploitation
 from accounts.views import body, failure
-from .models import Farm, House, Flock, DailyRecord
+from .models import Farm, House, Flock, DailyRecord, StockItem, HealthTask
 
 
 def scoped(view):
@@ -86,7 +86,11 @@ def overview(request, exploitation):
         eggs=Sum("eggs"), broken=Sum("broken"), feed_grams=Sum("feed_grams"), losses=Sum("losses"))
     totals = {key: value or 0 for key, value in daily.items()}
     totals["saleable_eggs"] = totals["eggs"] - totals["broken"]
-    return JsonResponse({"farms": [farm_data(farm) for farm in farms], "houses": [house_data(house) for house in houses],
+    pending = HealthTask.objects.filter(flock__house__farm__exploitation=exploitation, completed_date__isnull=True)
+    alerts = {"low_stock": StockItem.objects.filter(exploitation=exploitation, balance__lte=F("threshold")).count(),
+              "health_due": pending.filter(due_date__lte=timezone.localdate()).count(),
+              "health_upcoming": pending.filter(due_date__gt=timezone.localdate()).count()}
+    return JsonResponse({"alerts": alerts, "farms": [farm_data(farm) for farm in farms], "houses": [house_data(house) for house in houses],
                          "lots": lot_data, "living_count": sum(lot["living_count"] for lot in lot_data), "today": totals})
 
 

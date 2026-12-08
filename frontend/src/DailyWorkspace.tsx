@@ -3,15 +3,18 @@ import {Egg,Wheat,Activity,Scale,Minus,Plus,Save,CalendarDays,ArrowLeft,FileText
 import {flockRequest,kinds,today} from './flocks'
 import type {Overview} from './flocks'
 import DailyReport from './DailyReport'
+import type {Stock,Item} from './inventory'
+import {displayQuantity} from './inventory'
 import {loadDay,kgToGrams,gramsToKg,eggCount} from './production'
 import type {Day,DailyRecord} from './production'
 const fmt=(n:number)=>new Intl.NumberFormat('fr-ML',{maximumFractionDigits:3}).format(n)
-type Fields={eggs:string;broken:string;feed:string;losses:string;weighed:string;weight:string;notes:string}
-function fromRecord(r:Day):Fields{return {eggs:String(r.eggs),broken:String(r.broken),feed:gramsToKg(r.feed_grams),losses:String(r.losses),weighed:String(r.weighed_count),weight:gramsToKg(r.weighed_grams),notes:r.notes}}
+type Fields={eggs:string;broken:string;feed:string;losses:string;weighed:string;weight:string;notes:string;feedItem:string}
+function fromRecord(r:Day):Fields{return {eggs:String(r.eggs),broken:String(r.broken),feed:gramsToKg(r.feed_grams),losses:String(r.losses),weighed:String(r.weighed_count),weight:gramsToKg(r.weighed_grams),notes:r.notes,feedItem:String(r.feed_item_id??0)}}
 function Counter({label,value,onChange,decimal=false,Icon}:{label:string;value:string;onChange:(v:string)=>void;decimal?:boolean;Icon:typeof Egg}){
  return <div className="field daily-field"><label><Icon size={22}/><span>{label}</span></label><div className="stepper"><button type="button" aria-label={'Diminuer '+label} onClick={()=>onChange(String(Math.max(0,(Number(value.replace(',','.'))||0)-1)))}><Minus size={18}/></button><input aria-label={label} inputMode={decimal?'decimal':'numeric'} value={value} onChange={e=>onChange(e.target.value)} required/><button type="button" aria-label={'Augmenter '+label} onClick={()=>onChange(String((Number(value.replace(',','.'))||0)+1))}><Plus size={18}/></button></div></div>
 }
 export default function DailyWorkspace({token,onLots,onBack}:{token:string;onLots:()=>void;onBack:()=>void}){
+ const [feedItems,setFeedItems]=useState<Item[]>([])
  const [overview,setOverview]=useState<Overview|null>(null)
  const [lotId,setLotId]=useState('')
  const [day,setDay]=useState(today)
@@ -25,7 +28,7 @@ export default function DailyWorkspace({token,onLots,onBack}:{token:string;onLot
  const [reload,setReload]=useState(0)
  const [reportMode,setReportMode]=useState(false)
  const lot=overview?.lots.find(l=>String(l.id)===lotId)
- useEffect(()=>{let active=true;flockRequest<Overview>('overview').then(d=>{if(active){setOverview(d);setLotId(String(d.lots[0]?.id??''));setLoading(false)}}).catch(e=>{if(active){setError(e.message);setLoading(false)}});return()=>{active=false}},[])
+ useEffect(()=>{let active=true;Promise.all([flockRequest<Overview>('overview'),flockRequest<Stock>('stock')]).then(([d,s])=>{if(active){setFeedItems(s.items.filter(i=>i.category==='feed'));setOverview(d);setLotId(String(d.lots[0]?.id??''));setLoading(false)}}).catch(e=>{if(active){setError(e.message);setLoading(false)}});return()=>{active=false}},[])
  useEffect(()=>{
    if(!lotId)return
    const controller=new AbortController()
@@ -44,8 +47,9 @@ export default function DailyWorkspace({token,onLots,onBack}:{token:string;onLot
    if(Number(fields.losses)>record.start_count){setError('Les pertes dépassent l’effectif disponible.');return}
    setBusy(true)
    try{
-     const r=await flockRequest<Day>('daily/save',{lot_id:lot.id,day,version:record.version,eggs:Number(fields.eggs),broken:Number(fields.broken),feed_grams:feed,losses:Number(fields.losses),weighed_count:Number(fields.weighed),weighed_grams:weight,notes:fields.notes},token)
+     const r=await flockRequest<Day>('daily/save',{lot_id:lot.id,day,version:record.version,eggs:Number(fields.eggs),broken:Number(fields.broken),feed_grams:feed,feed_item_id:Number(fields.feedItem),losses:Number(fields.losses),weighed_count:Number(fields.weighed),weighed_grams:weight,notes:fields.notes},token)
      setRecord(r);setFields(fromRecord(r));setHistory(old=>[r,...old.filter(h=>h.day!==r.day)].sort((a,b)=>b.day.localeCompare(a.day)).slice(0,14));setNotice('Journée enregistrée avec succès.');setReportMode(true)
+     try{const refreshed=await flockRequest<Stock>('stock');setFeedItems(refreshed.items.filter(i=>i.category==='feed'))}catch{/* saved record remains valid; refresh on next visit */}
    }catch(e){setError(e instanceof Error?e.message:'Enregistrement impossible.')}finally{setBusy(false)}
  }
  if(!overview)return <>{error?<p role="alert" className="error">{error}</p>:<p role="status">Chargement…</p>}{error&&<button className="primary" onClick={onBack}>Retour à l’accueil</button>}</>
@@ -56,11 +60,12 @@ export default function DailyWorkspace({token,onLots,onBack}:{token:string;onLot
  {lot&&<p className="daily-lot-label">{kinds.find(k=>k.id===lot.kind)?.label}{lot.strain?" · "+lot.strain:""}</p>}
  {error&&<><p role="alert" className="error">{error}</p><button className="small-action" disabled={busy} onClick={()=>setReload(n=>n+1)}>Recharger la journée</button></>}
  {notice&&<p role="status" className="success">{notice}</p>}
- {loading?<p role="status">Chargement de la journée…</p>:record&&fields&&lot&&(reportMode&&record.version>0?<DailyReport record={record} lot={lot} overview={overview} onEdit={()=>{setFields(fromRecord(record));setReportMode(false)}}/>:<form onSubmit={e=>{e.preventDefault();void save()}}>
+ {loading?<p role="status">Chargement de la journée…</p>:record&&fields&&lot&&(reportMode&&record.version>0?<DailyReport record={record} lot={lot} overview={overview} feedName={feedItems.find(i=>i.id===record.feed_item_id)?.name} onEdit={()=>{setFields(fromRecord(record));setReportMode(false)}}/>:<form onSubmit={e=>{e.preventDefault();void save()}}>
  <div className="daily-meta"><span>{fmt(record.start_count)} volailles en début de journée</span><span>{record.version?'Déjà saisie':'Nouvelle saisie'}</span></div>
  <fieldset className="daily-fields" disabled={busy}>
  {lot.kind==='pondeuses'&&<><Counter label="Œufs récoltés" Icon={Egg} value={fields.eggs} onChange={v=>change('eggs',v)}/><Counter label="Dont cassés" Icon={Egg} value={fields.broken} onChange={v=>change('broken',v)}/></>}
  <Counter label="Aliment (kg)" Icon={Wheat} value={fields.feed} onChange={v=>change('feed',v)} decimal/>
+ <label className="stock-feed-select">Aliment utilisé<select value={fields.feedItem} onChange={e=>change('feedItem',e.target.value)}><option value="0">Hors stock / non affecté</option>{feedItems.map(i=><option key={i.id} value={i.id}>{i.name} · {displayQuantity(i.balance,i.category)}</option>)}</select><small>{fields.feedItem==='0'?'Aucun mouvement de stock pour cette saisie.':'Le stock sera ajusté automatiquement.'}</small></label>
  <Counter label="Mortalité" Icon={Activity} value={fields.losses} onChange={v=>change('losses',v)}/>
  <details className="optional-fields"><summary><Scale size={17}/> Pesée et observations</summary><Counter label="Volailles pesées" Icon={Scale} value={fields.weighed} onChange={v=>change('weighed',v)}/><Counter label="Poids total (kg)" Icon={Scale} value={fields.weight} onChange={v=>change('weight',v)} decimal/><label>Observations<textarea maxLength={500} rows={3} value={fields.notes} onChange={e=>change('notes',e.target.value)}/></label></details>
  </fieldset>

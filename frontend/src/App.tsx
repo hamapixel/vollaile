@@ -1,11 +1,12 @@
 import {useEffect,useState} from 'react'
-import {Bird,House,Layers,Syringe,ShoppingCart,Moon,Sun,LogOut,Eye,EyeOff,UserRound,Plus,Check,ArrowRight,LockKeyhole,ClipboardList} from 'lucide-react'
+import {Bird,House,Layers,Syringe,ShoppingCart,Moon,Sun,LogOut,Eye,EyeOff,UserRound,Plus,Check,ArrowRight,LockKeyhole,ClipboardList,Menu,Package} from 'lucide-react'
 import FarmWorkspace from './FarmWorkspace'
 import DailyWorkspace from './DailyWorkspace'
+import InventoryWorkspace from './InventoryWorkspace'
 import {activities,authRequest,normalizePhone} from './auth'
 import type {Account,Activity,Session} from './auth'
-type Page='Accueil'|'Lots'|'Saisie'|'Vaccins'|'Ventes'|'Profil'
-const nav=[{name:'Accueil',Icon:House},{name:'Lots',Icon:Layers},{name:'Saisie',Icon:ClipboardList},{name:'Ventes',Icon:ShoppingCart},{name:'Profil',Icon:UserRound}] as const
+type Page='Accueil'|'Lots'|'Saisie'|'Vaccins'|'Ventes'|'Profil'|'Stocks'|'Plus'
+const nav=[{name:'Accueil',Icon:House},{name:'Lots',Icon:Layers},{name:'Saisie',Icon:ClipboardList},{name:'Ventes',Icon:ShoppingCart},{name:'Plus',Icon:Menu}] as const
 export default function App(){
   const [session,setSession]=useState<Session|null>(null)
   const [loading,setLoading]=useState(true)
@@ -52,7 +53,7 @@ export default function App(){
     </header>
     <main className={user?'':'auth-main'}>{!user&&<div className="auth-heading"><h1>{register?'Créer mon exploitation':'Connexion'}</h1></div>}
       {error&&<p role="alert" className="error">{error}</p>}
-      {loading?<p role="status">Connexion au service…</p>:!session?<button className="primary" onClick={refresh}>Réessayer</button>:user?(page==='Saisie'?<DailyWorkspace key={user.exploitation.id} token={session.csrfToken} onLots={()=>setPage('Lots')} onBack={()=>setPage('Accueil')}/>:page==='Accueil'||page==='Lots'?<FarmWorkspace key={user.exploitation.id} user={user} page={page} token={session.csrfToken} onLots={()=>setPage('Lots')} onDaily={()=>setPage('Saisie')}/>:<Workspace user={user} page={page} signOut={signOut} busy={busy}/>):<>
+      {loading?<p role="status">Connexion au service…</p>:!session?<button className="primary" onClick={refresh}>Réessayer</button>:user?(page==='Plus'?<div className="more-menu">{([{name:'Stocks',Icon:Package},{name:'Vaccins',Icon:Syringe},{name:'Profil',Icon:UserRound}] as const).map(({name,Icon})=><button key={name} className="farm-card daily-history" onClick={()=>setPage(name)}><Icon size={24}/><div><strong>{name}</strong></div><ArrowRight size={18}/></button>)}</div>:page==='Stocks'||page==='Vaccins'?<InventoryWorkspace key={page} page={page} token={session.csrfToken} onBack={()=>setPage('Plus')}/>:page==='Saisie'?<DailyWorkspace key={user.exploitation.id} token={session.csrfToken} onLots={()=>setPage('Lots')} onBack={()=>setPage('Accueil')}/>:page==='Accueil'||page==='Lots'?<FarmWorkspace key={user.exploitation.id} user={user} page={page} token={session.csrfToken} onLots={()=>setPage('Lots')} onDaily={()=>setPage('Saisie')} onHealth={()=>setPage('Vaccins')} onStock={()=>setPage('Stocks')}/>:<Workspace user={user} page={page} signOut={signOut} busy={busy}/>):<>
       <form className="auth-form" onSubmit={e=>{e.preventDefault();void submit()}}>
         {register&&<><label>Nom et prénom<input required maxLength={150} name="fullName" autoComplete="name" value={name} onChange={e=>setName(e.target.value)}/></label><label>Nom de l’exploitation<input required name="organization" autoComplete="organization" maxLength={150} value={farm} onChange={e=>setFarm(e.target.value)}/></label><label>Localité (facultatif)<input name="locality" autoComplete="address-level2" maxLength={100} value={locality} onChange={e=>setLocality(e.target.value)}/></label></>}
         <label>Téléphone<div className="phone-input"><span className="dial-code"><span className="mali-flag" aria-hidden="true"/> +223</span><input required name="username" type="tel" inputMode="tel" autoComplete={register?"tel-national":"username"} placeholder="70 12 34 56" maxLength={24} value={phone} onChange={e=>setPhone(e.target.value)}/></div></label>
@@ -63,7 +64,7 @@ export default function App(){
       <div className="auth-switch"><span>{register?'Déjà un compte ?':'Nouveau sur Aviculture ?'}</span><button className="text-button" disabled={busy} onClick={()=>{setRegister(!register);setError('');setPassword('');setShow(false)}}>{register?'Se connecter':'Créer mon exploitation'}</button></div>
       </>}
     </main>
-    {user&&<nav aria-label="Navigation principale">{nav.map(({name,Icon})=><button key={name} className={page===name?'active':''} aria-current={page===name?'page':undefined} onClick={()=>{setPage(name);setError('')}}><Icon size={24}/><span>{name}</span></button>)}</nav>}
+    {user&&<nav aria-label="Navigation principale">{nav.map(({name,Icon})=><button key={name} className={page===name||(name==='Plus'&&['Stocks','Vaccins','Profil'].includes(page))?'active':''} aria-current={page===name?'page':undefined} onClick={()=>{setPage(name);setError('')}}><Icon size={24}/><span>{name}</span></button>)}</nav>}
   </div>
 }
 function Workspace({user,page,signOut,busy}:{user:Account;page:Page;signOut:()=>Promise<void>;busy:boolean}){
