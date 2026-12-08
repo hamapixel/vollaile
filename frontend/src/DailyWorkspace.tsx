@@ -1,7 +1,8 @@
 import {useEffect,useState} from 'react'
-import {Egg,Wheat,Activity,Scale,Minus,Plus,Save,CalendarDays,ArrowLeft} from 'lucide-react'
+import {Egg,Wheat,Activity,Scale,Minus,Plus,Save,CalendarDays,ArrowLeft,FileText} from 'lucide-react'
 import {flockRequest,kinds,today} from './flocks'
 import type {Overview} from './flocks'
+import DailyReport from './DailyReport'
 import {loadDay,kgToGrams,gramsToKg,eggCount} from './production'
 import type {Day,DailyRecord} from './production'
 const fmt=(n:number)=>new Intl.NumberFormat('fr-ML',{maximumFractionDigits:3}).format(n)
@@ -22,6 +23,7 @@ export default function DailyWorkspace({token,onLots,onBack}:{token:string;onLot
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
  const [reload,setReload]=useState(0)
+ const [reportMode,setReportMode]=useState(false)
  const lot=overview?.lots.find(l=>String(l.id)===lotId)
  useEffect(()=>{let active=true;flockRequest<Overview>('overview').then(d=>{if(active){setOverview(d);setLotId(String(d.lots[0]?.id??''));setLoading(false)}}).catch(e=>{if(active){setError(e.message);setLoading(false)}});return()=>{active=false}},[])
  useEffect(()=>{
@@ -43,17 +45,18 @@ export default function DailyWorkspace({token,onLots,onBack}:{token:string;onLot
    setBusy(true)
    try{
      const r=await flockRequest<Day>('daily/save',{lot_id:lot.id,day,version:record.version,eggs:Number(fields.eggs),broken:Number(fields.broken),feed_grams:feed,losses:Number(fields.losses),weighed_count:Number(fields.weighed),weighed_grams:weight,notes:fields.notes},token)
-     setRecord(r);setFields(fromRecord(r));setHistory(old=>[r,...old.filter(h=>h.day!==r.day)].sort((a,b)=>b.day.localeCompare(a.day)).slice(0,14));setNotice('Journée enregistrée avec succès.')
+     setRecord(r);setFields(fromRecord(r));setHistory(old=>[r,...old.filter(h=>h.day!==r.day)].sort((a,b)=>b.day.localeCompare(a.day)).slice(0,14));setNotice('Journée enregistrée avec succès.');setReportMode(true)
    }catch(e){setError(e instanceof Error?e.message:'Enregistrement impossible.')}finally{setBusy(false)}
  }
  if(!overview)return <>{error?<p role="alert" className="error">{error}</p>:<p role="status">Chargement…</p>}{error&&<button className="primary" onClick={onBack}>Retour à l’accueil</button>}</>
  if(!overview.lots.length)return <article className="empty-state"><Egg size={32}/><h2>Créez votre premier lot</h2><button className="primary" onClick={onLots}>Gérer mes lots</button></article>
  return <section className="daily-workspace">
- <div className="section-head"><button className="icon-action" aria-label="Retour" onClick={onBack} disabled={busy}><ArrowLeft size={20}/></button><h2>Suivi quotidien</h2></div>
- <div className="auth-form farm-form daily-selector"><label>Lot<select value={lotId} disabled={busy} onChange={e=>{const l=overview.lots.find(v=>String(v.id)===e.target.value);setLotId(e.target.value);if(l&&day<l.arrival_date)setDay(l.arrival_date)}}>{overview.lots.map(l=><option key={l.id} value={l.id}>{l.reference} · {kinds.find(k=>k.id===l.kind)?.label}</option>)}</select></label><label>Date<input type="date" value={day} min={lot?.arrival_date} max={today()} disabled={busy} onChange={e=>{if(e.target.value)setDay(e.target.value)}}/></label></div>
+ <div className="daily-toolbar"><button className="small-action" onClick={reportMode?()=>setReportMode(false):onBack} disabled={busy}><ArrowLeft size={18}/> {reportMode?'Retour à la saisie':'Accueil'}</button>{record&&record.version>0&&record.day===day&&!reportMode&&!loading&&<button className="small-action" onClick={()=>setReportMode(true)} disabled={busy}><FileText size={18}/> Voir le rapport</button>}</div>
+ <div className="auth-form farm-form daily-selector report-controls"><label>Lot<select value={lotId} disabled={busy} onChange={e=>{const l=overview.lots.find(v=>String(v.id)===e.target.value);setRecord(null);setFields(null);setHistory([]);setLotId(e.target.value);if(l&&day<l.arrival_date)setDay(l.arrival_date)}}>{overview.lots.map(l=><option key={l.id} value={l.id}>{l.reference}</option>)}</select></label><label>Date<input type="date" value={day} min={lot?.arrival_date} max={today()} disabled={busy} onChange={e=>{if(e.target.value){setRecord(null);setFields(null);setDay(e.target.value)}}}/></label></div>
+ {lot&&<p className="daily-lot-label">{kinds.find(k=>k.id===lot.kind)?.label}{lot.strain?" · "+lot.strain:""}</p>}
  {error&&<><p role="alert" className="error">{error}</p><button className="small-action" disabled={busy} onClick={()=>setReload(n=>n+1)}>Recharger la journée</button></>}
  {notice&&<p role="status" className="success">{notice}</p>}
- {loading?<p role="status">Chargement de la journée…</p>:record&&fields&&lot&&<form onSubmit={e=>{e.preventDefault();void save()}}>
+ {loading?<p role="status">Chargement de la journée…</p>:record&&fields&&lot&&(reportMode&&record.version>0?<DailyReport record={record} lot={lot} overview={overview} onEdit={()=>{setFields(fromRecord(record));setReportMode(false)}}/>:<form onSubmit={e=>{e.preventDefault();void save()}}>
  <div className="daily-meta"><span>{fmt(record.start_count)} volailles en début de journée</span><span>{record.version?'Déjà saisie':'Nouvelle saisie'}</span></div>
  <fieldset className="daily-fields" disabled={busy}>
  {lot.kind==='pondeuses'&&<><Counter label="Œufs récoltés" Icon={Egg} value={fields.eggs} onChange={v=>change('eggs',v)}/><Counter label="Dont cassés" Icon={Egg} value={fields.broken} onChange={v=>change('broken',v)}/></>}
@@ -62,8 +65,8 @@ export default function DailyWorkspace({token,onLots,onBack}:{token:string;onLot
  <details className="optional-fields"><summary><Scale size={17}/> Pesée et observations</summary><Counter label="Volailles pesées" Icon={Scale} value={fields.weighed} onChange={v=>change('weighed',v)}/><Counter label="Poids total (kg)" Icon={Scale} value={fields.weight} onChange={v=>change('weight',v)} decimal/><label>Observations<textarea maxLength={500} rows={3} value={fields.notes} onChange={e=>change('notes',e.target.value)}/></label></details>
  </fieldset>
  <div className="daily-preview"><div><small>Effectif fin de journée</small><strong>{fmt(Math.max(0,record.start_count-(Number(fields.losses)||0)))}</strong></div>{lot.kind==='pondeuses'&&<div><small>Œufs commercialisables</small><strong>{fmt(eggCount(Number(fields.eggs)||0,Number(fields.broken)||0))}</strong></div>}</div>
- <button type="submit" className="primary" disabled={busy}><Save size={20}/>{busy?'Enregistrement…':record.version?'Mettre à jour la journée':'Enregistrer la journée'}</button>
- </form>}
- {history.length>0&&<><h2>Dernières saisies</h2>{history.map(h=><button disabled={busy} className="farm-card daily-history" key={h.day} onClick={()=>setDay(h.day)}><CalendarDays size={22}/><div><strong>{h.day.split('-').reverse().join('/')}</strong><small>{fmt(h.feed_grams/1000)} kg · {h.losses} perte(s){lot?.kind==='pondeuses'?' · '+h.saleable_eggs+' œufs commercialisables':''}</small></div><span>Voir</span></button>)}</>}
+ <div className="daily-save-bar"><button type="submit" className="primary" disabled={busy}><Save size={20}/>{busy?'Enregistrement…':record.version?'Mettre à jour la journée':'Enregistrer la journée'}</button></div>
+ </form>)}
+ {history.length>0&&<><h2>Dernières saisies</h2>{history.map(h=><button disabled={busy} className="farm-card daily-history" key={h.day} onClick={()=>{setReportMode(true);if(h.day!==day){setRecord(null);setFields(null);setDay(h.day)}}}><CalendarDays size={22}/><div><strong>{h.day.split('-').reverse().join('/')}</strong><small>{fmt(h.feed_grams/1000)} kg · {h.losses} perte(s){lot?.kind==='pondeuses'?' · '+h.saleable_eggs+' œufs commercialisables':''}</small></div><span>Détails</span></button>)}</>}
  </section>
 }
