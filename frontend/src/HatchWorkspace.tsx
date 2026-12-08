@@ -1,5 +1,5 @@
 import {useEffect,useState,useRef} from 'react'
-import {Egg,Bird,Plus,ArrowLeft,CalendarDays,Thermometer,Check,ChevronRight,Eye,History} from 'lucide-react'
+import {Egg,Bird,Plus,ArrowLeft,CalendarDays,Thermometer,Check,ChevronRight,Eye,History,CircleHelp} from 'lucide-react'
 import {flockRequest,today,kinds} from './flocks'
 import type {Overview} from './flocks'
 import type {Account} from './auth'
@@ -8,6 +8,21 @@ import {whole,tenths,availableEggs,remainingEggs} from './hatch'
 type Mode='receive'|'incubate'|'reading'|'candle'|'finish'
 const labels={received:'Reçu',incubating:'En incubation',done:'Terminé'}
 const titles={receive:'Réception des œufs',incubate:'Mise en incubation',reading:'Relevé du jour',candle:'Mirage',finish:'Résultat de l’éclosion'}
+const glossary=[
+ ['Œufs reçus','Nombre total d’œufs reçus.'],
+ ['Œufs rejetés','Œufs écartés avant l’incubation, par exemple abîmés ou non conformes.'],
+ ['Œufs conformes','Œufs reçus moins les œufs rejetés.'],
+ ['Œufs incubés','Œufs placés dans une couveuse pour permettre le développement des poussins.'],
+ ['Mirage','Observation de l’intérieur de l’œuf à l’aide d’une lumière pour vérifier son développement.'],
+ ['Œufs viables (mirage)','Œufs dans lesquels un embryon vivant est observé.'],
+ ['Œufs clairs','Œufs sans développement visible lors du mirage.'],
+ ['Embryons morts','Œufs dans lesquels le développement de l’embryon s’est arrêté.'],
+ ['Œufs contaminés','Œufs présentant des signes de contamination.'],
+ ['Poussins viables','Poussins nés vivants, suffisamment vigoureux pour poursuivre leur élevage.'],
+ ['Poussins non viables','Poussins éclos qui ne sont pas en mesure de poursuivre normalement leur élevage.'],
+ ['Œufs non éclos','Œufs incubés qui n’ont pas donné de poussin à la fin du cycle, y compris les rejets au mirage.'],
+ ['Taux d’éclosion','Nombre total de poussins éclos (viables et non viables), divisé par les œufs incubés, multiplié par 100.']
+] as const
 const dateLabel=(s:string|null)=>s?s.split('-').reverse().join('/'):'—'
 const fmt=(n:number)=>new Intl.NumberFormat('fr-ML',{maximumFractionDigits:2}).format(n)
 export default function HatchWorkspace({token,user,onBack,onLots}:{token:string;user:Account;onBack:()=>void;onLots:()=>void}){
@@ -62,6 +77,7 @@ export default function HatchWorkspace({token,user,onBack,onLots}:{token:string;
  if(!overview)return <>{loading?<p role="status">Chargement…</p>:<><p role="alert" className="error">{error}</p><button className="primary" onClick={()=>void refresh()}>Réessayer</button></>}</>
  return <section className="hatch-workspace">
  <div className="daily-toolbar"><button className="small-action" disabled={busy} onClick={mode?()=>{setMode(null);setError('')}:batch?()=>{setSelected(null);setNotice('')}:onBack}><ArrowLeft size={18}/> {mode||batch?'Retour':'Menu'}</button>{batch&&!mode&&<span className="report-note">{batch.reference}</span>}</div>
+ <details className="hatch-help"><summary><CircleHelp size={19}/><span>Aide · comprendre les termes</span><ChevronRight size={16} className="help-chevron"/></summary><div className="hatch-help-body"><dl>{glossary.map(([term,definition])=><div key={term}><dt>{term}</dt><dd>{definition}</dd></div>)}</dl><div className="hatch-help-example"><strong>Exemple : 100 œufs incubés</strong><p>80 poussins viables + 2 non viables + 18 œufs non éclos = 100. Le taux d’éclosion est de 82 % et le nouveau lot contient 80 poussins.</p></div></div></details>
  {error&&<p className="error" role="alert">{error}</p>}{notice&&<p className="success" role="status">{notice}</p>}
  {mode?<section className="farm-form-panel"><h2>{titles[mode]}</h2><form className="auth-form farm-form" onSubmit={e=>{e.preventDefault();void save()}}><fieldset className="daily-fields hatch-fields" disabled={busy}>
  {mode==='receive'&&<>{field('received_date','Date de réception','date')}{field('received','Œufs reçus','number')}{field('rejected','Œufs rejetés','number')}{field('origin','Origine','text',false)}{field('strain','Souche','text',false)}</>}
