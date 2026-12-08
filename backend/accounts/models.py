@@ -7,6 +7,7 @@ class Exploitation(models.Model):
     name = models.CharField(max_length=150)
     locality = models.CharField(max_length=100, blank=True)
     activities = models.JSONField(default=list)
+    document_settings = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

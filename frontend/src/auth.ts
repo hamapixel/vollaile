@@ -1,6 +1,6 @@
 export const activities = [{id:'chair',label:'Poulets de chair'},{id:'pondeuses',label:'Poules pondeuses'},{id:'couvoir',label:'Couvoir'}] as const
 export type Activity = typeof activities[number]['id']
-export type Account = {name:string;phone:string;exploitation:{id:number;name:string;locality:string;activities:Activity[]}}
+export type Account = {name:string;phone:string;exploitation:{id:number;name:string;locality:string;activities:Activity[];document_settings?:Partial<import('./documents').DocumentIdentity>}}
 export type Session = {user:Account|null;csrfToken:string}
 export function normalizePhone(value:string):string|null {
   let p=value.replace(/[\s-]/g,'')

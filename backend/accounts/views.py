@@ -70,7 +70,7 @@ def owner_data(request):
     return {
         "name": request.user.first_name,
         "phone": request.user.username,
-        "exploitation": {"id": farm.pk, "name": farm.name, "locality": farm.locality, "activities": farm.activities},
+        "exploitation": {"id": farm.pk, "name": farm.name, "locality": farm.locality, "activities": farm.activities, "document_settings": farm.document_settings},
     }
 
 
