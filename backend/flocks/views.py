@@ -9,7 +9,7 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET, require_POST
 from accounts.models import Exploitation
 from accounts.views import body, failure
-from .models import Farm, House, Flock
+from .models import Farm, House, Flock, DailyRecord
 
 
 def scoped(view):
@@ -82,8 +82,12 @@ def overview(request, exploitation):
     houses = House.objects.filter(farm__exploitation=exploitation).order_by("id")
     lots = Flock.objects.filter(house__farm__exploitation=exploitation).order_by("-id")
     lot_data = [flock_data(lot) for lot in lots]
+    daily = DailyRecord.objects.filter(flock__house__farm__exploitation=exploitation, day=timezone.localdate()).aggregate(
+        eggs=Sum("eggs"), broken=Sum("broken"), feed_grams=Sum("feed_grams"), losses=Sum("losses"))
+    totals = {key: value or 0 for key, value in daily.items()}
+    totals["saleable_eggs"] = totals["eggs"] - totals["broken"]
     return JsonResponse({"farms": [farm_data(farm) for farm in farms], "houses": [house_data(house) for house in houses],
-                         "lots": lot_data, "living_count": sum(lot["living_count"] for lot in lot_data)})
+                         "lots": lot_data, "living_count": sum(lot["living_count"] for lot in lot_data), "today": totals})
 
 
 @mutation

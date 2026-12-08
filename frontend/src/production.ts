@@ -1,0 +1,20 @@
+export type DailyValues={eggs:number;broken:number;feed_grams:number;losses:number;weighed_count:number;weighed_grams:number;notes:string}
+export type DailyRecord=DailyValues & {day:string;version:number;saleable_eggs:number;average_weight_grams:number|null}
+export type Day=DailyRecord & {start_count:number;end_count:number;laying_rate:number|null}
+export type DayResponse={record:Day;history:DailyRecord[]}
+export function kgToGrams(value:string):number|null{
+  const s=value.trim().replace(',','.')
+  if(!/^\d+(\.\d{1,3})?$/.test(s))return null
+  const [whole,fraction='']=s.split('.')
+  const g=Number(whole)*1000+Number(fraction.padEnd(3,'0'))
+  return Number.isSafeInteger(g)&&g<=1e12?g:null
+}
+export function gramsToKg(value:number){return String(value/1000)}
+export function eggCount(eggs:number,broken:number){return Math.max(0,eggs-broken)}
+export async function loadDay(lot:number,day:string,signal?:AbortSignal):Promise<DayResponse>{
+  const params=new URLSearchParams({lot_id:String(lot),day})
+  const r=await fetch('/api/v1/flocks/daily/?'+params,{credentials:'same-origin',cache:'no-store',signal})
+  const json=await r.json().catch(()=>({detail:'Service indisponible.'}))
+  if(!r.ok)throw new Error(typeof json.detail==='string'?json.detail:'Impossible de charger la journée.')
+  return json as DayResponse
+}
