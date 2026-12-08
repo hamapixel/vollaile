@@ -1,3 +1,4 @@
+from datetime import date
 from uuid import UUID
 from django.db.models import Sum, F, Q, BigIntegerField
 from django.db.models.functions import Coalesce
@@ -183,3 +184,38 @@ def create_expense(data,e):
         return JsonResponse(expense_data(prior))
     x=Expense.objects.create(exploitation=e,request_id=key,day=timezone.localdate(),**values)
     return JsonResponse(expense_data(x),status=201)
+
+@never_cache
+@require_GET
+@scoped
+def finance_report(request,e):
+    try:
+        start=date.fromisoformat(request.GET.get("start",""))
+        end=date.fromisoformat(request.GET.get("end",""))
+    except ValueError:
+        return failure("Période invalide.")
+    if start>end or end>timezone.localdate() or (end-start).days>365:
+        return failure("Choisissez une période valide de 366 jours maximum, jusqu’à aujourd’hui.")
+    sales=sales_for(e).filter(day__range=(start,end))
+    payments=SalePayment.objects.filter(sale__flock__house__farm__exploitation=e,day__range=(start,end))
+    expenses=Expense.objects.filter(exploitation=e,day__range=(start,end))
+    revenue=total(sales,"total")
+    received=total(sales,"initial_paid")+total(payments,"amount")
+    spent=total(expenses,"amount")
+    days={}
+    def add(query,field,key):
+        for row in query.order_by().values("day").annotate(amount=Sum(field)):
+            values=days.setdefault(row["day"].isoformat(),{"revenue":0,"received":0,"expenses":0})
+            values[key]+=row["amount"] or 0
+    add(sales,"total","revenue")
+    add(sales,"initial_paid","received")
+    add(payments,"amount","received")
+    add(expenses,"amount","expenses")
+    lot_sales={x["flock_id"]:x["amount"] for x in sales.order_by().values("flock_id").annotate(amount=Sum("total"))}
+    lot_expenses={x["flock_id"]:x["amount"] for x in expenses.order_by().values("flock_id").annotate(amount=Sum("amount"))}
+    lots=Flock.objects.filter(house__farm__exploitation=e,pk__in=set(lot_sales)|{k for k in lot_expenses if k is not None}).order_by("id")
+    return JsonResponse({"start":start.isoformat(),"end":end.isoformat(),"revenue":revenue,"received":received,"expenses":spent,
+        "net":received-spent,"general_expenses":lot_expenses.get(None,0),
+        "days":[{"day":d,**values} for d,values in sorted(days.items())],
+        "lots":[{"id":l.pk,"reference":l.reference,"revenue":lot_sales.get(l.pk,0),"expenses":lot_expenses.get(l.pk,0)} for l in lots],
+        "expense_categories":list(expenses.order_by().values("category").annotate(amount=Sum("amount")).order_by("category"))})

@@ -80,3 +80,30 @@ class FinanceTests(TestCase):
         self.assertEqual(self.sell().status_code,404)
         self.assertEqual(self.post("finance/payments",{"sale_id":s["id"]}).status_code,404)
         self.assertEqual(self.client.get("/api/v1/flocks/finance/").json()["sales"],[])
+
+    def test_report_period_and_payment_date(self):
+        sale=self.sell(initial_paid=10000,customer="Client").json()
+        Sale.objects.filter(pk=sale["id"]).update(day=self.day-timedelta(days=1))
+        self.post("finance/payments",{"sale_id":sale["id"],"request_id":str(uuid4()),"amount":5000,"method":"cash"})
+        self.post("finance/expenses",{"request_id":str(uuid4()),"category":"feed","description":"Aliment","amount":1000,"method":"cash","lot_id":self.lot.pk})
+        result=self.client.get("/api/v1/flocks/finance/report/",{"start":str(self.day),"end":str(self.day)})
+        self.assertEqual(result.status_code,200)
+        r=result.json()
+        self.assertEqual((r["revenue"],r["received"],r["expenses"],r["net"]),(0,5000,1000,4000))
+        self.assertEqual(r["days"][0]["received"],5000)
+        self.assertEqual(r["lots"][0]["expenses"],1000)
+
+    def test_report_rejects_invalid_range(self):
+        path="/api/v1/flocks/finance/report/"
+        self.assertEqual(self.client.get(path,{"start":"invalid","end":str(self.day)}).status_code,400)
+        self.assertEqual(self.client.get(path,{"start":str(self.day),"end":str(self.day+timedelta(days=1))}).status_code,400)
+        self.assertEqual(self.client.get(path,{"start":str(self.day-timedelta(days=366)),"end":str(self.day)}).status_code,400)
+
+    def test_report_isolation(self):
+        self.sell()
+        u=get_user_model().objects.create_user(username="report-other")
+        Exploitation.objects.create(owner=u,name="B")
+        self.client.force_login(u)
+        r=self.client.get("/api/v1/flocks/finance/report/",{"start":str(self.day),"end":str(self.day)}).json()
+        self.assertEqual(r["revenue"],0)
+        self.assertEqual(r["lots"],[])
