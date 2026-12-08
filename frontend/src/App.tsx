@@ -1,8 +1,7 @@
 import {useEffect,useState} from 'react'
-import {Bird,House,Layers,Syringe,ShoppingCart,Moon,Sun,LogOut,Eye,EyeOff,ArrowLeft,UserRound,Plus,Check,ArrowRight,LockKeyhole,PlayCircle,ShieldCheck,Egg,Wheat} from 'lucide-react'
+import {Bird,House,Layers,Syringe,ShoppingCart,Moon,Sun,LogOut,Eye,EyeOff,UserRound,Plus,Check,ArrowRight,LockKeyhole} from 'lucide-react'
 import {activities,authRequest,normalizePhone} from './auth'
 import type {Account,Activity,Session} from './auth'
-import Demo from './Demo'
 type Page='Accueil'|'Lots'|'Vaccins'|'Ventes'|'Profil'
 const nav=[{name:'Accueil',Icon:House},{name:'Lots',Icon:Layers},{name:'Vaccins',Icon:Syringe},{name:'Ventes',Icon:ShoppingCart},{name:'Profil',Icon:UserRound}] as const
 export default function App(){
@@ -10,7 +9,6 @@ export default function App(){
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState('')
   const [dark,setDark]=useState(()=>localStorage.getItem('aviculture-theme')==='dark')
-  const [demo,setDemo]=useState(false)
   const [register,setRegister]=useState(false)
   const [busy,setBusy]=useState(false)
   const [show,setShow]=useState(false)
@@ -45,13 +43,12 @@ export default function App(){
     setBusy(true);setError('')
     try{setSession(await authRequest<Session>('logout',{},session.csrfToken));setPage('Accueil');setRegister(false);setPassword('')}catch(e){setError(e instanceof Error?e.message:'Déconnexion impossible.')}finally{setBusy(false)}
   }
-  if(demo)return <><div className="demo-return"><button onClick={()=>setDemo(false)}><ArrowLeft size={18}/> Quitter la démonstration</button></div><Demo/></>
   const user=session?.user
   return <div className={'app '+(dark?'dark':'')+(user?'':' auth-app')}>
     <header className={user?"hero":"hero auth-hero"}><div className="top"><div className="brand"><Bird size={40}/><div><strong>Aviculture</strong><small>🇲🇱 Mali</small></div></div><div className="tools"><button aria-label={dark?'Mode clair':'Mode sombre'} onClick={()=>setDark(!dark)}>{dark?<Sun/>:<Moon/>}</button></div></div>
-      {user?<><h1>{page==='Accueil'?'Aujourd’hui':page}</h1><div className="scope"><House/><span>{user.exploitation.name}</span></div></>:<div className="auth-story"><div className="auth-eyebrow"><span/> PENSÉ POUR LES ÉLEVEURS</div><h2>Votre élevage.<br/><em>Votre réussite.</em></h2><p>Gérez vos lots, votre production et vos ventes, en toute simplicité.</p><FarmIllustration/><div className="auth-benefits"><span><Egg size={18}/> Production</span><span><Wheat size={18}/> Alimentation</span><span><ShoppingCart size={18}/> Ventes</span></div></div>}
+      {user?<><h1>{page==='Accueil'?'Aujourd’hui':page}</h1><div className="scope"><House/><span>{user.exploitation.name}</span></div></>:<div className="auth-story"><p>Votre élevage, en toute simplicité.</p><FarmIllustration/></div>}
     </header>
-    <main className={user?'':'auth-main'}>{!user&&<div className="auth-heading"><span className="auth-kicker">VOTRE ESPACE ÉLEVEUR</span><h1>{register?'Créer mon exploitation':'Bon retour !'}</h1><p>{register?'Commencez à gérer votre élevage en quelques instants.':'Connectez-vous pour retrouver votre exploitation.'}</p></div>}
+    <main className={user?'':'auth-main'}>{!user&&<div className="auth-heading"><h1>{register?'Créer mon exploitation':'Connexion'}</h1></div>}
       {error&&<p role="alert" className="error">{error}</p>}
       {loading?<p role="status">Connexion au service…</p>:!session?<button className="primary" onClick={refresh}>Réessayer</button>:user?<Workspace user={user} page={page} signOut={signOut} busy={busy}/>:<>
       <form className="auth-form" onSubmit={e=>{e.preventDefault();void submit()}}>
@@ -62,8 +59,6 @@ export default function App(){
         <button className="primary" disabled={busy} type="submit">{busy?'Veuillez patienter…':register?'Créer mon compte':'Se connecter'}{!busy&&<ArrowRight size={20}/>}</button>
       </form>
       <div className="auth-switch"><span>{register?'Déjà un compte ?':'Nouveau sur Aviculture ?'}</span><button className="text-button" disabled={busy} onClick={()=>{setRegister(!register);setError('');setPassword('');setShow(false)}}>{register?'Se connecter':'Créer mon exploitation'}</button></div>
-      <button className="auth-demo" onClick={()=>setDemo(true)} disabled={busy}><PlayCircle size={19}/> Découvrir la démonstration</button>
-      <p className="auth-trust"><ShieldCheck size={16}/> Connexion sécurisée à votre espace</p>
       </>}
     </main>
     {user&&<nav aria-label="Navigation principale">{nav.map(({name,Icon})=><button key={name} className={page===name?'active':''} aria-current={page===name?'page':undefined} onClick={()=>{setPage(name);setError('')}}><Icon size={24}/><span>{name}</span></button>)}</nav>}
