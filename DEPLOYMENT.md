@@ -16,7 +16,7 @@ docker compose --env-file .env.production -f compose.prod.yaml exec backend pyth
 docker compose --env-file .env.production -f compose.prod.yaml exec backend python manage.py createsuperuser
 docker compose --env-file .env.production -f compose.prod.yaml logs --tail 100 backup
 ```
-Ouvrir https://DOMAINE/administration/ pour gérer les abonnements. Choisir mensuel/annuel, date de fin incluse, et retirer la suspension si nécessaire. Le changement est journalisé par Django admin. Une activation ne signifie pas qu'un paiement a été vérifié automatiquement. Consulter /vitrine.html pour la présentation commerciale.
+Ouvrir https://DOMAINE/administration/ pour gérer les abonnements. Choisir mensuel/annuel, date de fin incluse, et retirer la suspension si nécessaire. Le changement est journalisé par Django admin. Une activation ne signifie pas qu'un paiement a été vérifié automatiquement. La racine / présente la vitrine publique ; /app ouvre le logiciel et /app?inscription=1 ouvre l’inscription. /vitrine.html redirige vers /. Les photographies illustratives sont servies par Wikimedia Commons, avec crédits et licences dans le footer. Pour une production indépendante de ce CDN, héberger les images localement avant lancement.
 
 ## Sauvegardes et restauration
 Le service backup crée un dump PostgreSQL au démarrage puis toutes les 24 h, avec contrôle de lisibilité de l'archive, rétention locale d'environ 15 jours et nouvelle tentative en cas d'échec. Les dumps contiennent les données et les logos : les traiter comme confidentiels. Copier régulièrement les archives chiffrées vers un stockage hors VPS ; le volume local ne protège pas de la perte du serveur. Configurer une surveillance des sauvegardes.

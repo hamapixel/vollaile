@@ -76,7 +76,7 @@ function Application(){
         <button className="primary" disabled={busy} type="submit">{busy?'Veuillez patienter…':register?'Créer mon compte':'Se connecter'}{!busy&&<ArrowRight size={20}/>}</button>
       </form>
       <div className="auth-switch"><span>{register?'Déjà un compte ?':'Nouveau sur Aviculture ?'}</span><button className="text-button" disabled={busy} onClick={()=>{setRegister(!register);setError('');setPassword('');setShow(false)}}>{register?'Se connecter':'Créer mon exploitation'}</button></div>
-      <a className="commercial-link" href="/vitrine.html">Découvrir Aviculture Mali</a>
+      <a className="commercial-link" href="/">Découvrir Aviculture Mali</a>
       <InstallPanel compact/>
       </>}
     </main>
