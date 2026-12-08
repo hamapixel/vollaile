@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react'
 import {Bird,House,Layers,Syringe,ShoppingCart,Moon,Sun,LogOut,Eye,EyeOff,UserRound,Plus,Check,ArrowRight,LockKeyhole} from 'lucide-react'
+import FarmWorkspace from './FarmWorkspace'
 import {activities,authRequest,normalizePhone} from './auth'
 import type {Account,Activity,Session} from './auth'
 type Page='Accueil'|'Lots'|'Vaccins'|'Ventes'|'Profil'
@@ -50,7 +51,7 @@ export default function App(){
     </header>
     <main className={user?'':'auth-main'}>{!user&&<div className="auth-heading"><h1>{register?'Créer mon exploitation':'Connexion'}</h1></div>}
       {error&&<p role="alert" className="error">{error}</p>}
-      {loading?<p role="status">Connexion au service…</p>:!session?<button className="primary" onClick={refresh}>Réessayer</button>:user?<Workspace user={user} page={page} signOut={signOut} busy={busy}/>:<>
+      {loading?<p role="status">Connexion au service…</p>:!session?<button className="primary" onClick={refresh}>Réessayer</button>:user?(page==='Accueil'||page==='Lots'?<FarmWorkspace key={user.exploitation.id} user={user} page={page} token={session.csrfToken} onLots={()=>setPage('Lots')}/>:<Workspace user={user} page={page} signOut={signOut} busy={busy}/>):<>
       <form className="auth-form" onSubmit={e=>{e.preventDefault();void submit()}}>
         {register&&<><label>Nom et prénom<input required maxLength={150} name="fullName" autoComplete="name" value={name} onChange={e=>setName(e.target.value)}/></label><label>Nom de l’exploitation<input required name="organization" autoComplete="organization" maxLength={150} value={farm} onChange={e=>setFarm(e.target.value)}/></label><label>Localité (facultatif)<input name="locality" autoComplete="address-level2" maxLength={100} value={locality} onChange={e=>setLocality(e.target.value)}/></label></>}
         <label>Téléphone<div className="phone-input"><span className="dial-code"><span className="mali-flag" aria-hidden="true"/> +223</span><input required name="username" type="tel" inputMode="tel" autoComplete={register?"tel-national":"username"} placeholder="70 12 34 56" maxLength={24} value={phone} onChange={e=>setPhone(e.target.value)}/></div></label>

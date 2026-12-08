@@ -1,0 +1,83 @@
+import {useEffect,useState} from 'react'
+import {Bird,House as HouseIcon,Layers,Plus,ArrowLeft,MapPin,CalendarDays,Search,ChevronRight} from 'lucide-react'
+import {flockRequest,kinds,occupation,today} from './flocks'
+import type {Overview,Kind} from './flocks'
+import type {Account} from './auth'
+
+type Tab='lots'|'houses'|'farms'
+type Form='farm'|'house'|'lot'
+const number=(n:number)=>new Intl.NumberFormat('fr-ML').format(n)
+export default function FarmWorkspace({user,page,token,onLots}:{user:Account;page:'Accueil'|'Lots';token:string;onLots:()=>void}){
+ const [data,setData]=useState<Overview|null>(null)
+ const [loading,setLoading]=useState(true)
+ const [error,setError]=useState('')
+ const [notice,setNotice]=useState('')
+ const [tab,setTab]=useState<Tab>('lots')
+ const [form,setForm]=useState<Form|null>(null)
+ const [busy,setBusy]=useState(false)
+ const [query,setQuery]=useState('')
+ const [name,setName]=useState('')
+ const [locality,setLocality]=useState('')
+ const [farm,setFarm]=useState('')
+ const [house,setHouse]=useState('')
+ const [capacity,setCapacity]=useState('')
+ const [count,setCount]=useState('')
+ const [kind,setKind]=useState<Kind>('poussins')
+ const [strain,setStrain]=useState('')
+ const [arrival,setArrival]=useState(today)
+ const [age,setAge]=useState('0')
+ const [origin,setOrigin]=useState('')
+ const [cost,setCost]=useState('0')
+ const allowed=kinds.filter(k=>k.id==='poussins'||user.exploitation.activities.includes(k.id))
+ async function refresh(){
+   setLoading(true);setError('')
+   try{setData(await flockRequest<Overview>('overview'))}catch(e){setError(e instanceof Error?e.message:'Chargement impossible.')}finally{setLoading(false)}
+ }
+ useEffect(()=>{void refresh()},[user.exploitation.id])
+ function open(f:Form){
+   setError('');setNotice('');setName('');setLocality('');setCapacity('');setCount('');setStrain('');setArrival(today());setAge('0');setOrigin('');setCost('0')
+   setFarm(String(data?.farms[0]?.id??''));setHouse(String(data?.houses[0]?.id??''));setKind(allowed[0]?.id??'poussins');setForm(f)
+ }
+ async function submit(){
+   if(!form||busy)return
+   setBusy(true);setError('')
+   try{
+     if(form==='farm')await flockRequest('farms',{name,locality},token)
+     if(form==='house')await flockRequest('houses',{name,farm_id:Number(farm),capacity:Number(capacity)},token)
+     if(form==='lot')await flockRequest('lots',{house_id:Number(house),kind,strain,arrival_date:arrival,arrival_age:Number(age),initial_count:Number(count),origin,purchase_cost:Number(cost)},token)
+     setTab(form==='farm'?'farms':form==='house'?'houses':'lots');setForm(null);setNotice('Enregistrement réussi.');await refresh()
+   }catch(e){setError(e instanceof Error?e.message:'Impossible d’enregistrer.')}finally{setBusy(false)}
+ }
+ if(loading&&!data)return <p role="status">Chargement de votre exploitation…</p>
+ if(!data)return <><p role="alert" className="error">{error}</p><button className="primary" onClick={()=>void refresh()}>Réessayer</button></>
+ const next:Form=!data.farms.length?'farm':!data.houses.length?'house':'lot'
+ const selectedHouse=data.houses.find(h=>h.id===Number(house))
+ const matches=(s:string)=>s.toLocaleLowerCase('fr').includes(query.trim().toLocaleLowerCase('fr'))
+ const heading=form==='farm'?'Nouvelle ferme':form==='house'?'Nouveau poulailler':'Nouveau lot'
+ return <>
+ {error&&<p role="alert" className="error">{error}</p>}{notice&&<p role="status" className="success">{notice}</p>}
+ {form?<section className="farm-form-panel"><div className="section-head"><button className="icon-action" aria-label="Retour" onClick={()=>{setForm(null);setError('')}} disabled={busy}><ArrowLeft size={20}/></button><h2>{heading}</h2></div>
+ <form className="auth-form farm-form" onSubmit={e=>{e.preventDefault();void submit()}}>
+ {form==='farm'&&<><label>Nom de la ferme<input required maxLength={100} value={name} onChange={e=>setName(e.target.value)} placeholder="Ferme principale"/></label><label>Localité (facultatif)<input maxLength={100} value={locality} onChange={e=>setLocality(e.target.value)}/></label></>}
+ {form==='house'&&<><label>Ferme<select required value={farm} onChange={e=>setFarm(e.target.value)}>{data.farms.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select></label><label>Nom du poulailler<input required maxLength={100} value={name} onChange={e=>setName(e.target.value)} placeholder="Poulailler 1"/></label><label>Capacité (volailles)<input required type="number" inputMode="numeric" min={1} max={1000000} value={capacity} onChange={e=>setCapacity(e.target.value)}/></label></>}
+ {form==='lot'&&<><label>Poulailler<select required value={house} onChange={e=>setHouse(e.target.value)}>{data.houses.map(h=><option key={h.id} value={h.id}>{h.name} · {h.capacity-h.occupied} places</option>)}</select></label>
+ <label>Type de lot<select value={kind} onChange={e=>setKind(e.target.value as Kind)}>{allowed.map(k=><option key={k.id} value={k.id}>{k.label}</option>)}</select></label>
+ <label>Nombre de volailles<input required type="number" inputMode="numeric" min={1} max={selectedHouse?selectedHouse.capacity-selectedHouse.occupied:1000000} value={count} onChange={e=>setCount(e.target.value)}/></label><label>Date d’arrivée<input required type="date" max={today()} value={arrival} onChange={e=>setArrival(e.target.value)}/></label>
+ <details className="optional-fields"><summary>Informations complémentaires</summary><label>Souche / race<input maxLength={100} value={strain} onChange={e=>setStrain(e.target.value)}/></label><label>Âge à l’arrivée (jours)<input type="number" min={0} max={3650} value={age} onChange={e=>setAge(e.target.value)}/></label><label>Origine / fournisseur<input maxLength={120} value={origin} onChange={e=>setOrigin(e.target.value)}/></label><label>Coût total d’achat (FCFA)<input type="number" min={0} max={1000000000000} value={cost} onChange={e=>setCost(e.target.value)}/></label></details></>}
+ <button type="submit" className="primary" disabled={busy}>{busy?'Enregistrement…':'Enregistrer'}</button>
+ </form></section>:page==='Accueil'?<>
+ <h2 className="workspace-greeting">Bonjour, {user.name}</h2>
+ <div className="metrics">{[{label:'Volailles vivantes',value:number(data.living_count),Icon:Bird},{label:'Lots enregistrés',value:number(data.lots.length),Icon:Layers},{label:'Poulaillers',value:number(data.houses.length),Icon:HouseIcon},{label:'Fermes',value:number(data.farms.length),Icon:MapPin}].map(({label,value,Icon})=><article className="metric" key={label}><Icon size={26}/><span>{label}</span><strong>{value}</strong></article>)}</div>
+ <button className="primary" onClick={()=>open(next)}><Plus size={20}/>{next==='farm'?'Créer ma première ferme':next==='house'?'Ajouter un poulailler':'Ajouter un lot'}</button>
+ {data.lots.length>0&&<><div className="section-head"><h2>Derniers lots</h2><button className="small-action" onClick={onLots}>Tout voir <ChevronRight size={16}/></button></div>{data.lots.slice(0,3).map(l=><article className="farm-card" key={l.id}><Bird size={26}/><div><strong>{l.reference}</strong><small>{kinds.find(k=>k.id===l.kind)?.label} · {l.age_days} j</small></div><strong>{number(l.living_count)}</strong></article>)}</>}
+ </>:<>
+ <div className="farm-tabs" role="group" aria-label="Gestion de l’élevage">{([{id:'lots',label:'Lots'},{id:'houses',label:'Poulaillers'},{id:'farms',label:'Fermes'}] as const).map(t=><button key={t.id} className={tab===t.id?'selected':''} aria-pressed={tab===t.id} onClick={()=>{setTab(t.id);setQuery('');setNotice('')}}>{t.label}</button>)}</div>
+ <button className="primary" onClick={()=>open(tab==='farms'?'farm':tab==='houses'?(data.farms.length?'house':'farm'):next)}><Plus size={20}/>{tab==='farms'?'Nouvelle ferme':tab==='houses'?(data.farms.length?'Nouveau poulailler':'Créer une ferme'):next==='farm'?'Créer une ferme':next==='house'?'Créer un poulailler':'Nouveau lot'}</button>
+ <label className="farm-search"><Search size={19}/><input aria-label="Rechercher" placeholder="Rechercher…" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+ {tab==='farms'&&data.farms.filter(f=>matches(f.name+' '+f.locality)).map(f=><article className="farm-card" key={f.id}><MapPin size={25}/><div><strong>{f.name}</strong><small>{f.locality||'Ferme'} · {data.houses.filter(h=>h.farm_id===f.id).length} poulailler(s)</small></div></article>)}
+ {tab==='houses'&&data.houses.filter(h=>matches(h.name)).map(h=><article className="farm-card" key={h.id}><HouseIcon size={25}/><div><strong>{h.name}</strong><small>{data.farms.find(f=>f.id===h.farm_id)?.name} · {number(h.occupied)} / {number(h.capacity)}</small><div className="capacity-track"><span style={{width:Math.min(100,occupation(h))+'%'}}/></div></div><strong>{occupation(h)}%</strong></article>)}
+ {tab==='lots'&&data.lots.filter(l=>matches(l.reference+' '+l.strain+' '+(kinds.find(k=>k.id===l.kind)?.label??''))).map(l=><article className="farm-card lot-card" key={l.id}><Bird size={27}/><div><strong>{l.reference}</strong><small>{kinds.find(k=>k.id===l.kind)?.label}{l.strain?' · '+l.strain:''}</small><small><CalendarDays size={13}/> {l.age_days} jours · {data.houses.find(h=>h.id===l.house_id)?.name}</small></div><div className="lot-count"><strong>{number(l.living_count)}</strong><small>vivants</small></div></article>)}
+ {!(tab==='farms'?data.farms.filter(f=>matches(f.name+' '+f.locality)).length:tab==='houses'?data.houses.filter(h=>matches(h.name)).length:data.lots.filter(l=>matches(l.reference+' '+l.strain+' '+(kinds.find(k=>k.id===l.kind)?.label??''))).length)&&<article className="empty-state"><Layers size={32}/><h2>{query?'Aucun résultat':'Aucun enregistrement'}</h2><p>{query?'Essayez un autre terme.':'Utilisez le bouton ci-dessus pour commencer.'}</p></article>}
+ </>}
+ </>
+}
