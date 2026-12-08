@@ -1,5 +1,6 @@
 from uuid import UUID
-from django.db.models import Sum, F
+from django.db.models import Sum, F, Q, BigIntegerField
+from django.db.models.functions import Coalesce
 from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -88,8 +89,11 @@ def finance_overview(request,e):
     received=total(period,"initial_paid")+total(SalePayment.objects.filter(sale__flock__house__farm__exploitation=e,day=today),"amount")
     all_received=total(sales,"initial_paid")+total(SalePayment.objects.filter(sale__flock__house__farm__exploitation=e),"amount")
     lots=Flock.objects.filter(house__farm__exploitation=e).order_by("-id")
-    return JsonResponse({"sales":[sale_data(s) for s in sales[:100]],"expenses":[expense_data(x) for x in expenses[:100]],
-        "lots":[{"id":l.pk,"reference":l.reference,"kind":l.kind,"living_count":l.living_count,"eggs_available":egg_balance(l)} for l in lots],
+    recent_ids=list(sales.values_list("pk",flat=True)[:100])
+    outstanding=sales.annotate(extra_paid=Coalesce(Sum("payments__amount"),0,output_field=BigIntegerField())).filter(total__gt=F("initial_paid")+F("extra_paid"))
+    shown=sales.filter(Q(pk__in=recent_ids)|Q(pk__in=outstanding.values("pk")))
+    return JsonResponse({"sales":[sale_data(s) for s in shown],"expenses":[expense_data(x) for x in expenses[:100]],
+        "lots":[{"id":l.pk,"reference":l.reference,"kind":l.kind,"living_count":l.living_count,"eggs_available":egg_balance(l),"revenue":total(l.sales,"total"),"recorded_expenses":total(l.expenses,"amount")} for l in lots],
         "today":{"revenue":total(period,"total"),"received":received,"expenses":total(expenses.filter(day=today),"amount")},
         "totals":{"revenue":total(sales,"total"),"received":all_received,"expenses":total(expenses,"amount"),"due":total(sales,"total")-all_received}})
 
