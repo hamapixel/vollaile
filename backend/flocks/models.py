@@ -52,3 +52,34 @@ class Flock(models.Model):
             models.CheckConstraint(condition=models.Q(living_count__lte=models.F("initial_count")), name="flock_living_within_initial"),
             models.CheckConstraint(condition=models.Q(kind__in=["chair","pondeuses","poussins"]), name="flock_kind_valid"),
         ]
+
+
+class DailyRecord(models.Model):
+    flock = models.ForeignKey(Flock, on_delete=models.PROTECT, related_name="daily_records")
+    day = models.DateField()
+    eggs = models.PositiveIntegerField(default=0)
+    broken = models.PositiveIntegerField(default=0)
+    feed_grams = models.PositiveBigIntegerField(default=0)
+    losses = models.PositiveIntegerField(default=0)
+    weighed_count = models.PositiveIntegerField(default=0)
+    weighed_grams = models.PositiveBigIntegerField(default=0)
+    notes = models.CharField(max_length=500, blank=True)
+    version = models.PositiveIntegerField(default=1)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["flock", "day"], name="unique_flock_day"),
+            models.CheckConstraint(condition=models.Q(broken__lte=models.F("eggs")), name="daily_broken_within_eggs"),
+            models.CheckConstraint(condition=models.Q(weighed_count=0, weighed_grams=0) | models.Q(weighed_count__gt=0, weighed_grams__gt=0), name="daily_weighing_consistent"),
+        ]
+
+
+class DailyRevision(models.Model):
+    record = models.ForeignKey(DailyRecord, on_delete=models.PROTECT, related_name="revisions")
+    version = models.PositiveIntegerField()
+    snapshot = models.JSONField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["record", "version"], name="unique_daily_revision")]
