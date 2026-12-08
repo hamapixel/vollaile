@@ -7,7 +7,13 @@ from .inventory import stock_overview, create_item, move_stock, health_overview,
 
 from .hatchery import hatch_overview, receive, incubate, reading, candle, finish
 
+from .finance import finance_overview, create_sale, pay_sale, create_expense
+
 urlpatterns = [
+    path('finance/', finance_overview),
+    path('finance/sales/', create_sale),
+    path('finance/payments/', pay_sale),
+    path('finance/expenses/', create_expense),
     path('hatch/', hatch_overview),
     path('hatch/receive/', receive),
     path('hatch/incubate/', incubate),

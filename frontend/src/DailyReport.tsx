@@ -8,7 +8,7 @@ export default function DailyReport({record:r,lot,overview,feedName,onEdit}:{rec
  const house=overview.houses.find(h=>h.id===lot.house_id)
  const farm=overview.farms.find(f=>f.id===house?.farm_id)
  const mortality=r.start_count?fmt(r.losses/r.start_count*100)+' %':'—'
- const rows=[['Effectif début de journée',fmt(r.start_count)],['Mortalité du jour',fmt(r.losses)],['Taux de mortalité',mortality],['Effectif fin de journée',fmt(r.end_count)]]
+ const rows=[['Effectif début de journée',fmt(r.start_count)],['Mortalité du jour',fmt(r.losses)],['Taux de mortalité',mortality],['Volailles vendues',fmt(r.sold_count)],['Effectif fin de journée',fmt(r.end_count)]]
  const production=[['Œufs récoltés',fmt(r.eggs)],['Œufs cassés',fmt(r.broken)],['Œufs commercialisables',fmt(r.saleable_eggs)],['Taux de ponte',r.laying_rate===null?'—':fmt(r.laying_rate)+' %']]
  function lines(values:string[][]){return <dl className="report-lines">{values.map(([name,value])=><div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>}
  return <article className="daily-report">

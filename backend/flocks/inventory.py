@@ -1,12 +1,12 @@
 from datetime import date
 from uuid import UUID
-from django.db.models import Sum
+from django.db.models import Sum, F
 from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 from accounts.views import failure
-from .models import StockItem, StockMovement, HealthTask, Flock, DailyRecord
+from .models import StockItem, StockMovement, HealthTask, Flock, DailyRecord, Sale
 from .views import scoped, mutation, integer, string
 
 
@@ -54,7 +54,9 @@ def stock_overview(request, exploitation):
     items=StockItem.objects.filter(exploitation=exploitation).order_by("name")
     movements=StockMovement.objects.filter(item__exploitation=exploitation).select_related("item").order_by("-id")[:50]
     eggs=DailyRecord.objects.filter(flock__house__farm__exploitation=exploitation).aggregate(eggs=Sum("eggs"),broken=Sum("broken"))
-    return JsonResponse({"items":[item_data(i) for i in items],"eggs_produced":(eggs["eggs"] or 0)-(eggs["broken"] or 0),
+    produced=(eggs["eggs"] or 0)-(eggs["broken"] or 0)
+    sold=Sale.objects.filter(flock__house__farm__exploitation=exploitation,product="egg").aggregate(n=Sum(F("quantity")*F("pack_size")))["n"] or 0
+    return JsonResponse({"items":[item_data(i) for i in items],"eggs_produced":produced,"eggs_available":produced-sold,
                          "movements":[{"id":m.pk,"item":m.item.name,"category":m.item.category,"delta":m.delta,"source":m.source,"notes":m.notes,"created_at":m.created_at.isoformat()} for m in movements]})
 
 
