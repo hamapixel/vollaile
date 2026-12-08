@@ -51,6 +51,8 @@ def mutation(view):
         try:
             with transaction.atomic():
                 locked = Exploitation.objects.select_for_update().get(pk=exploitation.pk)
+                if not locked.can_write:
+                    return failure("Accès en lecture seule. Renouvelez votre abonnement.",403)
                 return view(data, locked)
         except ValueError as exc:
             return failure(str(exc))

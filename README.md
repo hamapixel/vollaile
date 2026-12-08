@@ -54,3 +54,6 @@ Rapport de production par lot ou exploitation, dates inclusives jusqu’à aujou
 
 ### P08 — Paramètres des documents et aperçu interne
 Le propriétaire configure le logo (PNG/JPEG/WebP, 1 Mo max, réencodé côté serveur), nom commercial, adresse, téléphone, email, NIF, RCCM et pied de page. Les paramètres sont isolés par exploitation et conservés en base. L’aperçu interne précède l’impression système et la sauvegarde PDF du navigateur. Les documents existants utilisent les coordonnées actuelles, pas un instantané historique ; les reçus ne sont pas des factures fiscales certifiées.
+
+## P09 — Commercialisation
+Essai de 14 jours calendaires, date de fin incluse (comptes existants : nouveau délai à la migration). Plans mensuel/annuel gérés manuellement par le Superadmin, aucun tarif ni paiement en ligne imposé. Expiration/suspension : consultation et export autorisés, écritures métier et réglages documentaires refusés par le serveur. Administration Django réservée aux superutilisateurs, à ouvrir dans un profil navigateur distinct de celui de l'éleveur. Aucun droit d'édition des données métier dans cet espace ; journal Django des changements d'abonnement. Voir DEPLOYMENT.md pour la préparation production.

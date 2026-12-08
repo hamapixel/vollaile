@@ -1,0 +1,31 @@
+# Aviculture Mali — préparation production
+
+## Avant toute publication
+- Choisir le domaine réel et les tarifs mensuel/annuel. Aucun paiement en ligne n'est configuré.
+- Créer un environnement de recette séparé. Les comptes existants reçoivent 14 jours calendaires d'essai à la migration.
+- Copier `.env.production.example` vers un fichier de secrets non versionné et remplacer TOUS les exemples. Générer une clé Django aléatoire (au moins 50 caractères) et un mot de passe PostgreSQL fort. Ne pas utiliser les identifiants locaux.
+- Déployer `compose.prod.yaml` comme fichier Compose autonome dans Coolify. Seul frontend:80 doit être accessible au proxy HTTPS ; ne publier ni backend, ni PostgreSQL, ni Redis. Configurer la redirection HTTP vers HTTPS au proxy. Le frontend transmet un schéma HTTPS fixe : cette configuration suppose impérativement un proxy TLS de confiance.
+- Configurer ALLOWED_HOSTS avec le domaine réel et localhost, 127.0.0.1, backend pour les contrôles internes ; CSRF_TRUSTED_ORIGINS avec l'origine HTTPS réelle.
+- Restreindre /administration/ au VPN ou aux adresses IP d'administration sur le proxy. Pas de MFA intégré ; utiliser un profil navigateur distinct du compte éleveur, avec mot de passe fort. L'administration n'est pas destinée aux clients.
+
+## Démarrage et contrôles
+```sh
+docker compose --env-file .env.production -f compose.prod.yaml up -d --build
+docker compose --env-file .env.production -f compose.prod.yaml ps
+docker compose --env-file .env.production -f compose.prod.yaml exec backend python manage.py check --deploy
+docker compose --env-file .env.production -f compose.prod.yaml exec backend python manage.py createsuperuser
+docker compose --env-file .env.production -f compose.prod.yaml logs --tail 100 backup
+```
+Ouvrir https://DOMAINE/administration/ pour gérer les abonnements. Choisir mensuel/annuel, date de fin incluse, et retirer la suspension si nécessaire. Le changement est journalisé par Django admin. Une activation ne signifie pas qu'un paiement a été vérifié automatiquement. Consulter /vitrine.html pour la présentation commerciale.
+
+## Sauvegardes et restauration
+Le service backup crée un dump PostgreSQL au démarrage puis toutes les 24 h, avec contrôle de lisibilité de l'archive, rétention locale d'environ 15 jours et nouvelle tentative en cas d'échec. Les dumps contiennent les données et les logos : les traiter comme confidentiels. Copier régulièrement les archives chiffrées vers un stockage hors VPS ; le volume local ne protège pas de la perte du serveur. Configurer une surveillance des sauvegardes.
+Pour lister : `docker compose --env-file .env.production -f compose.prod.yaml exec backup ls -lh /backups`.
+Copier un fichier précisément identifié avec `docker compose ... cp backup:/backups/NOM.dump ./NOM.dump`.
+Tester la restauration dans une base PostgreSQL isolée et vide, avec `pg_restore --exit-on-error --no-owner --no-acl -d BASE_RECETTE NOM.dump`. Ne jamais restaurer directement sur une production active. La vérification pg_restore --list ne remplace pas un test de restauration.
+
+## PWA
+La version compilée contient un manifest, des icônes 192/512 et un service worker. Tester l'installation sur Android, iPhone et PC sur HTTPS. Le cache ne contient pas les réponses API ni les données privées. L'écran hors connexion est informatif ; il n'existe pas de synchronisation hors ligne. L'environnement Vite de développement ne lance volontairement pas le service worker.
+
+## Recette finale
+Vérifier authentification et séparation entre deux exploitations, protection des écritures après expiration, renouvellement, administration non accessible aux clients, affichage mobile, documents et impression, installation PWA, HTTPS et sauvegarde/restauration réelle. Vérifier les avertissements de check --deploy avant ouverture au public. Le limiteur de connexion utilise Redis ; derrière le proxy, la limite IP est partagée (pas de confiance accordée aux en-têtes IP du client). Adapter le rate limiting au proxy avant une montée en charge. Prévoir conditions d'utilisation, confidentialité, assistance, tarifs et processus de paiement avant encaissement commercial.
