@@ -9,7 +9,11 @@ from .hatchery import hatch_overview, receive, incubate, reading, candle, finish
 
 from .finance import finance_report, finance_overview, create_sale, pay_sale, create_expense
 
+from .reporting import production_report, notifications
+
 urlpatterns = [
+    path('reports/production/', production_report),
+    path('notifications/', notifications),
     path('finance/', finance_overview),
     path('finance/report/', finance_report),
     path('finance/sales/', create_sale),
