@@ -24,3 +24,6 @@ docker compose exec frontend npm run build
 
 ## Suite
 P02 authentification et isolation des exploitations ; P03 poulaillers et lots ; P04 saisie quotidienne (chair, pondeuses) ; P05 santé et stocks ; P06 couvoir ; P07 ventes et finances ; P08 rapports ; P09 SaaS et finalisation commerciale. La sécurité et les tests accompagnent chaque phase.
+
+## P02 — Comptes et exploitations
+Inscription avec téléphone malien et mot de passe (10 caractères minimum et validateurs Django), création atomique d'une exploitation, connexion par session Django, CSRF, profil et déconnexion. Le tableau de bord authentifié n'utilise pas les données fictives de P01 ; la démonstration reste séparée. Un propriétaire par exploitation à cette étape ; employés et permissions fines viendront ensuite. Le téléphone n'est pas vérifié par SMS. La récupération de mot de passe nécessite un canal de vérification qui n'est pas encore intégré. Le limiteur local de tentatives doit passer à un cache partagé avec une configuration fiable du proxy avant production. Les cookies Secure sont désactivés en développement HTTP : configurer HTTPS, SECURE_COOKIES=1, hosts et origines avant déploiement. Aucun déploiement public ne doit utiliser les réglages de développement.

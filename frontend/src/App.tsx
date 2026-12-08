@@ -1,47 +1,94 @@
-import { useState } from 'react'
-import { ArrowLeft, Bell, Bird, CalendarDays, Check, ChevronRight, CircleX, Egg, House, Layers, Minus, Moon, Package, Plus, Save, ShoppingCart, Sun, Syringe, Wheat } from 'lucide-react'
-import { initialDaily, saleableEggs, validateDaily } from './daily'
-import type { Daily } from './daily'
-type Page = 'Accueil' | 'Lots' | 'Saisie' | 'Vaccins' | 'Ventes'
-const nav = [{ name:'Accueil', Icon:House }, { name:'Lots', Icon:Layers }, { name:'Vaccins', Icon:Syringe }, { name:'Ventes', Icon:ShoppingCart }] as const
-const fields = [{ key:'eggs', label:'Œufs récoltés', Icon:Egg }, { key:'broken', label:'Dont œufs cassés', Icon:Egg }, { key:'feed', label:'Aliment (kg)', Icon:Wheat }, { key:'losses', label:'Pertes', Icon:CircleX }] as const
-const money = (n:number) => new Intl.NumberFormat('fr-ML').format(n) + ' FCFA'
+import {useEffect,useState} from 'react'
+import {Bird,House,Layers,Syringe,ShoppingCart,Moon,Sun,LogOut,Eye,EyeOff,UserRound,Plus,Check,ArrowRight,LockKeyhole} from 'lucide-react'
+import {activities,authRequest,normalizePhone} from './auth'
+import type {Account,Activity,Session} from './auth'
+type Page='Accueil'|'Lots'|'Vaccins'|'Ventes'|'Profil'
+const nav=[{name:'Accueil',Icon:House},{name:'Lots',Icon:Layers},{name:'Vaccins',Icon:Syringe},{name:'Ventes',Icon:ShoppingCart},{name:'Profil',Icon:UserRound}] as const
 export default function App(){
-  const [page,setPage] = useState<Page>('Accueil')
-  const [daily,setDaily] = useState<Daily>(initialDaily)
-  const [saved,setSaved] = useState<Daily>(initialDaily)
-  const [done,setDone] = useState(false)
-  const [dark,setDark] = useState(false)
-  const [message,setMessage] = useState('')
-  const [error,setError] = useState('')
-  function go(p:Page){ setPage(p); setError(''); setMessage(''); if(p==='Saisie') setDaily(saved) }
-  function change(key:keyof Daily,value:number){setDaily(d=>({...d,[key]:Math.max(0,value)}));setError('')}
-  function save(){const issue=validateDaily(daily,100);if(issue){setError(issue);return} setSaved({...daily});go('Accueil');setMessage('Journée enregistrée dans la démonstration.')}
-  const cards=[{label:'Poules vivantes',value:100-saved.losses,Icon:Bird},{label:'Œufs du jour',value:saved.eggs,Icon:Egg},{label:'Stock',value:(saleableEggs(saved)-60>=0?saleableEggs(saved)-60:0)+' œufs',Icon:Package},{label:'Ventes',value:money(6000),Icon:ShoppingCart}]
-  return <div className={'app '+(dark?'dark':'')}>
-    <header className="hero">
-      <div className="top"><div className="brand"><Bird size={40}/><div><strong>Aviculture</strong><small>🇲🇱 Mali</small></div></div><div className="tools"><button aria-label={dark?'Mode clair':'Mode sombre'} onClick={()=>setDark(!dark)}>{dark?<Sun/>:<Moon/>}</button><button aria-label="Alertes sanitaires" onClick={()=>go('Vaccins')}><Bell/></button></div></div>
-      {page==='Saisie'&&<button className="back" onClick={()=>go('Accueil')}><ArrowLeft size={22}/> Retour</button>}
-      <h1>{page==='Accueil'?'Aujourd’hui':page==='Saisie'?'Saisie du jour':page}</h1>
-      <div className="scope">{page==='Accueil'?<House/>:<Layers/>}<span>{page==='Accueil'?'Poulailler 1':'Lot Pondeuses 01'}</span></div>
+  const [session,setSession]=useState<Session|null>(null)
+  const [loading,setLoading]=useState(true)
+  const [error,setError]=useState('')
+  const [dark,setDark]=useState(()=>localStorage.getItem('aviculture-theme')==='dark')
+  const [register,setRegister]=useState(false)
+  const [busy,setBusy]=useState(false)
+  const [show,setShow]=useState(false)
+  const [phone,setPhone]=useState('')
+  const [password,setPassword]=useState('')
+  const [name,setName]=useState('')
+  const [farm,setFarm]=useState('')
+  const [locality,setLocality]=useState('')
+  const [selected,setSelected]=useState<Activity[]>([])
+  const [page,setPage]=useState<Page>('Accueil')
+  async function refresh(){
+    setLoading(true);setError('')
+    try{setSession(await authRequest<Session>('session'))}catch(e){setError(e instanceof Error?e.message:'Connexion impossible.')}finally{setLoading(false)}
+  }
+  useEffect(()=>{void refresh()},[])
+  useEffect(()=>{localStorage.setItem('aviculture-theme',dark?'dark':'light')},[dark])
+  function toggleActivity(a:Activity){setSelected(old=>old.includes(a)?old.filter(v=>v!==a):[...old,a])}
+  async function submit(){
+    if(busy||!session)return
+    setError('')
+    const normalized=normalizePhone(phone)
+    if(!normalized){setError('Saisissez un numéro malien de 8 chiffres.');return}
+    if(register&&!selected.length){setError('Choisissez au moins une activité.');return}
+    setBusy(true)
+    try{
+      const next=await authRequest<Session>(register?'register':'login',register?{name,farm,locality,activities:selected,phone:normalized,password}:{phone:normalized,password},session.csrfToken)
+      setSession(next);setPassword('');setPage('Accueil')
+    }catch(e){setError(e instanceof Error?e.message:'Impossible de continuer.')}finally{setBusy(false)}
+  }
+  async function signOut(){
+    if(!session||busy)return
+    setBusy(true);setError('')
+    try{setSession(await authRequest<Session>('logout',{},session.csrfToken));setPage('Accueil');setRegister(false);setPassword('')}catch(e){setError(e instanceof Error?e.message:'Déconnexion impossible.')}finally{setBusy(false)}
+  }
+  const user=session?.user
+  return <div className={'app '+(dark?'dark':'')+(user?'':' auth-app')}>
+    <header className={user?"hero workspace-hero":"hero auth-hero"}><div className="top"><div className="brand"><Bird size={40}/><div><strong>Aviculture</strong><small className="brand-country"><span className="mali-flag" aria-hidden="true"/> Mali</small></div></div><div className="tools"><button aria-label={dark?'Mode clair':'Mode sombre'} onClick={()=>setDark(!dark)}>{dark?<Sun/>:<Moon/>}</button></div></div>
+      {user?<div className="workspace-heading"><h1>{page==='Accueil'?'Aujourd’hui':page}</h1><div className="scope" title={user.exploitation.name}><House size={16} aria-hidden="true"/><span>{user.exploitation.name}</span></div></div>:<div className="auth-story"><p>Votre élevage, en toute simplicité.</p><FarmIllustration/></div>}
     </header>
-    <main>
-      <p className="demo">Mode démonstration · données fictives, non sauvegardées</p>
-      {message&&<p className="success" role="status">{message}</p>}
-      {page==='Accueil'&&<>
-        <div className="metrics">{cards.map(({label,value,Icon})=><article key={label} className="metric"><Icon size={30}/><span>{label}</span><strong>{value}</strong></article>)}</div>
-        <button className="primary" onClick={()=>go('Saisie')}><Plus/> Saisir la journée</button>
-        {!done&&<button className="alert" onClick={()=>go('Vaccins')}><Syringe/><span><strong>Vaccin à venir</strong><small>Lot Pondeuses 01 · 12 décembre</small></span><ChevronRight/></button>}
+    <main className={user?'':'auth-main'}>{!user&&<div className="auth-heading"><h1>{register?'Créer mon exploitation':'Connexion'}</h1></div>}
+      {error&&<p role="alert" className="error">{error}</p>}
+      {loading?<p role="status">Connexion au service…</p>:!session?<button className="primary" onClick={refresh}>Réessayer</button>:user?<Workspace user={user} page={page} signOut={signOut} busy={busy}/>:<>
+      <form className="auth-form" onSubmit={e=>{e.preventDefault();void submit()}}>
+        {register&&<><label>Nom et prénom<input required maxLength={150} name="fullName" autoComplete="name" value={name} onChange={e=>setName(e.target.value)}/></label><label>Nom de l’exploitation<input required name="organization" autoComplete="organization" maxLength={150} value={farm} onChange={e=>setFarm(e.target.value)}/></label><label>Localité (facultatif)<input name="locality" autoComplete="address-level2" maxLength={100} value={locality} onChange={e=>setLocality(e.target.value)}/></label></>}
+        <label>Téléphone<div className="phone-input"><span className="dial-code"><span className="mali-flag" aria-hidden="true"/> +223</span><input required name="username" type="tel" inputMode="tel" autoComplete={register?"tel-national":"username"} placeholder="70 12 34 56" maxLength={24} value={phone} onChange={e=>setPhone(e.target.value)}/></div></label>
+        <label>Mot de passe<div className="password-input"><LockKeyhole className="field-icon" size={19} aria-hidden="true"/><input required name="password" placeholder={register?"10 caractères minimum":"Votre mot de passe"} type={show?'text':'password'} autoComplete={register?'new-password':'current-password'} minLength={register?10:undefined} maxLength={128} value={password} onChange={e=>setPassword(e.target.value)}/><button type="button" aria-label={show?'Masquer le mot de passe':'Afficher le mot de passe'} onClick={()=>setShow(!show)}>{show?<EyeOff/>:<Eye/>}</button></div></label>
+        {register&&<fieldset><legend>Votre activité</legend>{activities.map(a=><label key={a.id} className={'activity '+(selected.includes(a.id)?'selected':'')}><input type="checkbox" checked={selected.includes(a.id)} onChange={()=>toggleActivity(a.id)}/><span>{a.label}</span>{selected.includes(a.id)&&<Check size={18}/>}</label>)}</fieldset>}
+        <button className="primary" disabled={busy} type="submit">{busy?'Veuillez patienter…':register?'Créer mon compte':'Se connecter'}{!busy&&<ArrowRight size={20}/>}</button>
+      </form>
+      <div className="auth-switch"><span>{register?'Déjà un compte ?':'Nouveau sur Aviculture ?'}</span><button className="text-button" disabled={busy} onClick={()=>{setRegister(!register);setError('');setPassword('');setShow(false)}}>{register?'Se connecter':'Créer mon exploitation'}</button></div>
       </>}
-      {page==='Saisie'&&<form onSubmit={e=>{e.preventDefault();save()}}>
-        {fields.map(({key,label,Icon})=><div className="field" key={key}><label htmlFor={key}><Icon size={27}/>{label}</label><div className="stepper"><button type="button" aria-label={'Diminuer '+label} onClick={()=>change(key,daily[key]-1)}><Minus size={19}/></button><input id={key} type="number" min="0" step={key==='feed'?'0.01':'1'} value={daily[key]} required onChange={e=>change(key,e.currentTarget.valueAsNumber||0)}/><button type="button" aria-label={'Augmenter '+label} onClick={()=>change(key,daily[key]+1)}><Plus size={19}/></button></div></div>)}
-        {error&&<p role="alert" className="error">{error}</p>}
-        <button className="primary" type="submit"><Save/> Enregistrer</button>
-      </form>}
-      {page==='Vaccins'&&<><article className="vaccine"><Syringe size={34}/><span className="status">{done?'Réalisé':'À faire'}</span><h2>Vaccination du lot</h2><p><CalendarDays size={20}/> Date prévue · 12 décembre</p>{!done&&<button className="primary" onClick={()=>{setDone(true);setMessage('Vaccination marquée comme réalisée dans la démonstration.')}}><Check/> Marquer comme réalisé</button>}</article><h2>Historique</h2><article className="history"><Syringe/><div><strong>Vaccination (exemple)</strong><small>15 novembre</small></div><span className="status">Réalisé</span></article></>}
-      {page==='Lots'&&<article className="history"><Bird size={32}/><div><h2>Lot Pondeuses 01</h2><small>{100-saved.losses} poules vivantes · Poulailler 1</small></div></article>}
-      {page==='Ventes'&&<article className="metric"><ShoppingCart size={30}/><span>Exemple de ventes du jour</span><strong>{money(6000)}</strong><p>La caisse et les factures seront disponibles dans une phase métier ultérieure.</p></article>}
     </main>
-    <nav aria-label="Navigation principale">{nav.map(({name,Icon})=><button key={name} aria-current={page===name?'page':undefined} className={page===name?'active':''} onClick={()=>go(name)}><Icon size={25}/><span>{name}</span></button>)}</nav>
+    {user&&<nav aria-label="Navigation principale">{nav.map(({name,Icon})=><button key={name} className={page===name?'active':''} aria-current={page===name?'page':undefined} onClick={()=>{setPage(name);setError('')}}><Icon size={24}/><span>{name}</span></button>)}</nav>}
   </div>
+}
+function Workspace({user,page,signOut,busy}:{user:Account;page:Page;signOut:()=>Promise<void>;busy:boolean}){
+  if(page==='Profil')return <article className="metric"><UserRound size={32}/><h2>{user.name}</h2><span>{user.phone}</span><p>{user.exploitation.name}{user.exploitation.locality?' · '+user.exploitation.locality:''}</p><p>{activities.filter(a=>user.exploitation.activities.includes(a.id)).map(a=>a.label).join(' · ')}</p><button className="primary" disabled={busy} onClick={()=>void signOut()}><LogOut/> Se déconnecter</button></article>
+  if(page==='Accueil')return <><h2 className="workspace-greeting">Bonjour, {user.name}</h2><div className="metrics">{[{label:'Volailles',Icon:Bird},{label:'Production',Icon:Layers},{label:'Vaccins',Icon:Syringe},{label:'Ventes',Icon:ShoppingCart}].map(({label,Icon})=><article key={label} className="metric"><Icon size={30}/><span>{label}</span><strong>—</strong></article>)}</div><article className="empty-state"><Plus size={32}/><h2>Votre exploitation est prête</h2><p>Votre compte est créé. La gestion de vos poulaillers et de vos lots sera activée dans la prochaine phase.</p></article></>
+  return <article className="empty-state"><Layers size={34}/><h2>{page}</h2><p>Ce module métier n’est pas encore disponible. Aucune donnée fictive n’est ajoutée à votre exploitation.</p></article>
+}
+
+function FarmIllustration(){
+  return <svg className="farm-art" viewBox="0 0 420 235" fill="none" aria-hidden="true">
+    <circle cx="294" cy="76" r="64" fill="#e7b96b" opacity=".14"/>
+    <path d="M0 184Q100 127 213 180T420 171V235H0Z" fill="#28664f"/>
+    <path d="M0 213Q125 160 234 204T420 190V235H0Z" fill="#194f40"/>
+    <path d="M35 127L116 65L197 127V204H35Z" fill="#37816a"/>
+    <path d="M25 129L116 58L207 129" stroke="#91c4a7" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round"/>
+    <path d="M90 204V153a26 26 0 0 1 52 0v51" fill="#164b3b"/>
+    <path d="M60 141h19v23H60zM154 141h19v23h-19z" fill="#c6dec2" opacity=".7"/>
+    <path d="M219 151l-20-43 39 14 17-23 8 40" fill="#f0d8a7"/>
+    <path d="M213 151c0-30 34-54 71-42 12-12 13-36 33-44 29-11 48 14 37 36-7 14-23 24-23 44 0 34-26 57-65 57-31 0-53-18-53-51Z" fill="#fbedd2"/>
+    <path d="M301 69c-8-15-1-27 7-19 2-15 14-13 16 0 12-8 21 3 10 15" fill="#d97b4d"/>
+    <path d="M351 78l22 10-23 9" fill="#e8a34a"/>
+    <circle cx="338" cy="81" r="4.5" fill="#163c31"/>
+    <path d="M350 100c6 4 6 14-3 16-7-1-7-11-4-15" fill="#d97b4d"/>
+    <path d="M243 152q21-21 48-7-5 34-32 33" fill="#e7d2a9"/>
+    <path d="M267 201v16m27-20v20m-36 1h20m6 0h20" stroke="#dca85c" strokeWidth="5" strokeLinecap="round"/>
+    <ellipse cx="362" cy="207" rx="13" ry="18" transform="rotate(18 362 207)" fill="#f4dfb7"/>
+    <ellipse cx="385" cy="211" rx="12" ry="17" transform="rotate(-18 385 211)" fill="#dab17a"/>
+    <path d="M10 224q6-35 19-37m-11 37q-2-20-16-25M404 222q-2-31 11-42m-9 44q-8-19-20-21" stroke="#6ca68a" strokeWidth="4" strokeLinecap="round"/>
+  </svg>
 }
