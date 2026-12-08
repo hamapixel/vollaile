@@ -120,3 +120,48 @@ class HealthTask(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["flock","title","due_date"], name="unique_health_task")]
+
+
+class HatchBatch(models.Model):
+    exploitation = models.ForeignKey(Exploitation, on_delete=models.PROTECT, related_name="hatch_batches")
+    request_id = models.UUIDField()
+    received_date = models.DateField()
+    origin = models.CharField(max_length=120, blank=True)
+    strain = models.CharField(max_length=100, blank=True)
+    received = models.PositiveIntegerField()
+    rejected = models.PositiveIntegerField(default=0)
+    incubator = models.CharField(max_length=100, blank=True)
+    incubated = models.PositiveIntegerField(default=0)
+    incubation_date = models.DateField(null=True, blank=True)
+    transfer_date = models.DateField(null=True, blank=True)
+    expected_date = models.DateField(null=True, blank=True)
+    mirage = models.JSONField(null=True, blank=True)
+    hatch_date = models.DateField(null=True, blank=True)
+    viable = models.PositiveIntegerField(default=0)
+    nonviable = models.PositiveIntegerField(default=0)
+    unhatched = models.PositiveIntegerField(default=0)
+    chick_lot = models.OneToOneField(Flock, null=True, blank=True, on_delete=models.PROTECT, related_name="hatch_batch")
+
+    @property
+    def reference(self):
+        return f"COU-{self.received_date.year}-{self.pk:05d}"
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["exploitation","request_id"], name="unique_hatch_request"),
+            models.CheckConstraint(condition=models.Q(received__gt=0,rejected__lte=models.F("received")), name="hatch_received_valid"),
+            models.CheckConstraint(condition=models.Q(incubated__lte=models.F("received")-models.F("rejected")), name="hatch_incubated_valid"),
+            models.CheckConstraint(condition=models.Q(hatch_date__isnull=True) | models.Q(incubated=models.F("viable")+models.F("nonviable")+models.F("unhatched")), name="hatch_final_total"),
+        ]
+
+
+class HatchReading(models.Model):
+    batch = models.ForeignKey(HatchBatch, on_delete=models.PROTECT, related_name="readings")
+    day = models.DateField()
+    temperature_tenths = models.IntegerField()
+    humidity_tenths = models.PositiveIntegerField()
+    turned = models.BooleanField(default=False)
+    notes = models.CharField(max_length=500, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["batch","day"], name="unique_hatch_reading_day")]
