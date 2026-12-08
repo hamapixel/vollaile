@@ -49,6 +49,7 @@ export default function DailyWorkspace({token,onLots,onBack}:{token:string;onLot
    try{
      const r=await flockRequest<Day>('daily/save',{lot_id:lot.id,day,version:record.version,eggs:Number(fields.eggs),broken:Number(fields.broken),feed_grams:feed,feed_item_id:Number(fields.feedItem),losses:Number(fields.losses),weighed_count:Number(fields.weighed),weighed_grams:weight,notes:fields.notes},token)
      setRecord(r);setFields(fromRecord(r));setHistory(old=>[r,...old.filter(h=>h.day!==r.day)].sort((a,b)=>b.day.localeCompare(a.day)).slice(0,14));setNotice('Journée enregistrée avec succès.');setReportMode(true)
+     try{const refreshed=await flockRequest<Stock>('stock');setFeedItems(refreshed.items.filter(i=>i.category==='feed'))}catch{/* saved record remains valid; refresh on next visit */}
    }catch(e){setError(e instanceof Error?e.message:'Enregistrement impossible.')}finally{setBusy(false)}
  }
  if(!overview)return <>{error?<p role="alert" className="error">{error}</p>:<p role="status">Chargement…</p>}{error&&<button className="primary" onClick={onBack}>Retour à l’accueil</button>}</>
