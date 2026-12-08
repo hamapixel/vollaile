@@ -4,7 +4,7 @@ import type {Flock,Overview} from './flocks'
 import {kinds} from './flocks'
 const fmt=(n:number)=>new Intl.NumberFormat('fr-ML',{maximumFractionDigits:3}).format(n)
 const dateLabel=(s:string)=>s.split('-').reverse().join('/')
-export default function DailyReport({record:r,lot,overview,onEdit}:{record:Day;lot:Flock;overview:Overview;onEdit:()=>void}){
+export default function DailyReport({record:r,lot,overview,feedName,onEdit}:{record:Day;lot:Flock;overview:Overview;feedName?:string;onEdit:()=>void}){
  const house=overview.houses.find(h=>h.id===lot.house_id)
  const farm=overview.farms.find(f=>f.id===house?.farm_id)
  const mortality=r.start_count?fmt(r.losses/r.start_count*100)+' %':'—'
@@ -16,7 +16,7 @@ export default function DailyReport({record:r,lot,overview,onEdit}:{record:Day;l
  <dl className="report-identity"><div><dt>Ferme</dt><dd>{farm?.name??'—'}</dd></div><div><dt>Poulailler</dt><dd>{house?.name??'—'}</dd></div><div><dt>Type de lot</dt><dd>{kinds.find(k=>k.id===lot.kind)?.label}</dd></div><div><dt>Souche</dt><dd>{lot.strain||'Non renseignée'}</dd></div></dl>
  <section className="report-section"><h3><Bird size={20}/> Effectifs et mortalité</h3>{lines(rows)}</section>
  {lot.kind==='pondeuses'&&<section className="report-section"><h3><Egg size={20}/> Production d’œufs</h3>{lines(production)}<p className="report-note">Taux : œufs récoltés / effectif en début de journée.</p></section>}
- <section className="report-section"><h3><Wheat size={20}/> Alimentation</h3>{lines([['Aliment consommé',fmt(r.feed_grams/1000)+' kg']])}</section>
+ <section className="report-section"><h3><Wheat size={20}/> Alimentation</h3>{lines([['Aliment consommé',fmt(r.feed_grams/1000)+' kg'],['Produit',feedName??'Hors stock / non affecté']])}</section>
  <section className="report-section"><h3><Scale size={20}/> Pesée</h3>{r.weighed_count?lines([['Volailles pesées',fmt(r.weighed_count)],['Poids total',fmt(r.weighed_grams/1000)+' kg'],['Poids moyen',r.average_weight_grams===null?'—':fmt(r.average_weight_grams/1000)+' kg']]):<p className="report-note">Aucune pesée enregistrée.</p>}</section>
  <section className="report-section"><h3><Activity size={20}/> Observations</h3><p className="report-observations">{r.notes||'Aucune observation.'}</p></section>
  <p className="report-note">Version de la saisie : {r.version}</p>

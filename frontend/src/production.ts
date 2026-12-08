@@ -1,4 +1,4 @@
-export type DailyValues={eggs:number;broken:number;feed_grams:number;losses:number;weighed_count:number;weighed_grams:number;notes:string}
+export type DailyValues={eggs:number;broken:number;feed_grams:number;losses:number;weighed_count:number;weighed_grams:number;notes:string;feed_item_id:number|null}
 export type DailyRecord=DailyValues & {day:string;version:number;saleable_eggs:number;average_weight_grams:number|null}
 export type Day=DailyRecord & {start_count:number;end_count:number;laying_rate:number|null}
 export type DayResponse={record:Day;history:DailyRecord[]}

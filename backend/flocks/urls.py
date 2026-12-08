@@ -3,7 +3,15 @@ from .views import overview, create_farm, create_house, create_flock
 
 from .production import daily, save_daily
 
+from .inventory import stock_overview, create_item, move_stock, health_overview, create_task, complete_task
+
 urlpatterns = [
+    path('stock/', stock_overview),
+    path('stock/items/', create_item),
+    path('stock/move/', move_stock),
+    path('health/', health_overview),
+    path('health/tasks/', create_task),
+    path('health/complete/', complete_task),
     path('daily/', daily),
     path('daily/save/', save_daily),
     path("overview/", overview),
