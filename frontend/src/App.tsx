@@ -45,8 +45,8 @@ export default function App(){
   }
   const user=session?.user
   return <div className={'app '+(dark?'dark':'')+(user?'':' auth-app')}>
-    <header className={user?"hero":"hero auth-hero"}><div className="top"><div className="brand"><Bird size={40}/><div><strong>Aviculture</strong><small>🇲🇱 Mali</small></div></div><div className="tools"><button aria-label={dark?'Mode clair':'Mode sombre'} onClick={()=>setDark(!dark)}>{dark?<Sun/>:<Moon/>}</button></div></div>
-      {user?<><h1>{page==='Accueil'?'Aujourd’hui':page}</h1><div className="scope"><House/><span>{user.exploitation.name}</span></div></>:<div className="auth-story"><p>Votre élevage, en toute simplicité.</p><FarmIllustration/></div>}
+    <header className={user?"hero workspace-hero":"hero auth-hero"}><div className="top"><div className="brand"><Bird size={40}/><div><strong>Aviculture</strong><small className="brand-country"><span className="mali-flag" aria-hidden="true"/> Mali</small></div></div><div className="tools"><button aria-label={dark?'Mode clair':'Mode sombre'} onClick={()=>setDark(!dark)}>{dark?<Sun/>:<Moon/>}</button></div></div>
+      {user?<div className="workspace-heading"><h1>{page==='Accueil'?'Aujourd’hui':page}</h1><div className="scope" title={user.exploitation.name}><House size={16} aria-hidden="true"/><span>{user.exploitation.name}</span></div></div>:<div className="auth-story"><p>Votre élevage, en toute simplicité.</p><FarmIllustration/></div>}
     </header>
     <main className={user?'':'auth-main'}>{!user&&<div className="auth-heading"><h1>{register?'Créer mon exploitation':'Connexion'}</h1></div>}
       {error&&<p role="alert" className="error">{error}</p>}
@@ -66,7 +66,7 @@ export default function App(){
 }
 function Workspace({user,page,signOut,busy}:{user:Account;page:Page;signOut:()=>Promise<void>;busy:boolean}){
   if(page==='Profil')return <article className="metric"><UserRound size={32}/><h2>{user.name}</h2><span>{user.phone}</span><p>{user.exploitation.name}{user.exploitation.locality?' · '+user.exploitation.locality:''}</p><p>{activities.filter(a=>user.exploitation.activities.includes(a.id)).map(a=>a.label).join(' · ')}</p><button className="primary" disabled={busy} onClick={()=>void signOut()}><LogOut/> Se déconnecter</button></article>
-  if(page==='Accueil')return <><h2>Bonjour, {user.name}</h2><div className="metrics">{[{label:'Volailles',Icon:Bird},{label:'Production',Icon:Layers},{label:'Vaccins',Icon:Syringe},{label:'Ventes',Icon:ShoppingCart}].map(({label,Icon})=><article key={label} className="metric"><Icon size={30}/><span>{label}</span><strong>—</strong></article>)}</div><article className="empty-state"><Plus size={32}/><h2>Votre exploitation est prête</h2><p>Votre compte est créé. La gestion de vos poulaillers et de vos lots sera activée dans la prochaine phase.</p></article></>
+  if(page==='Accueil')return <><h2 className="workspace-greeting">Bonjour, {user.name}</h2><div className="metrics">{[{label:'Volailles',Icon:Bird},{label:'Production',Icon:Layers},{label:'Vaccins',Icon:Syringe},{label:'Ventes',Icon:ShoppingCart}].map(({label,Icon})=><article key={label} className="metric"><Icon size={30}/><span>{label}</span><strong>—</strong></article>)}</div><article className="empty-state"><Plus size={32}/><h2>Votre exploitation est prête</h2><p>Votre compte est créé. La gestion de vos poulaillers et de vos lots sera activée dans la prochaine phase.</p></article></>
   return <article className="empty-state"><Layers size={34}/><h2>{page}</h2><p>Ce module métier n’est pas encore disponible. Aucune donnée fictive n’est ajoutée à votre exploitation.</p></article>
 }
 
