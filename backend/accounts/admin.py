@@ -1,11 +1,22 @@
 from django.contrib import admin
 from django.contrib.admin import AdminSite
 from .models import Exploitation
+from .views import limited, failure
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import csrf_protect
 
 class PlatformAdmin(AdminSite):
     site_header="Aviculture — Administration"
     site_title="Aviculture Superadmin"
     index_title="Gestion des exploitations"
+    @method_decorator(csrf_protect)
+    def login(self,request,extra_context=None):
+        if request.method=="POST":
+            username=request.POST.get("username","")[:150].casefold()
+            if limited(request,"platform-login",50) or limited(request,"platform-account",10,username):
+                return failure("Trop de tentatives. Réessayez dans quelques minutes.",429)
+        return super().login(request,extra_context)
+
     def has_permission(self,request):
         return request.user.is_active and request.user.is_superuser
 

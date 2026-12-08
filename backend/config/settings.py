@@ -58,6 +58,9 @@ if os.environ.get("PRODUCTION") == "1":
     if len(SECRET_KEY)<50 or "local-dev" in SECRET_KEY or not SESSION_COOKIE_SECURE:
         raise RuntimeError("Production: configurez une clé secrète forte et SECURE_COOKIES=1.")
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO","https")
+    SECURE_SSL_REDIRECT = True
+    SECURE_REDIRECT_EXEMPT = [r"^api/v1/health/(live|ready)/$"]
+    WHITENOISE_USE_FINDERS = False
     SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = False
     CACHES = {"default":{"BACKEND":"django.core.cache.backends.redis.RedisCache","LOCATION":os.environ["REDIS_URL"]}}
