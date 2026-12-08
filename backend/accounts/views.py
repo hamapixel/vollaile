@@ -1,0 +1,162 @@
+import hashlib
+import json
+import re
+
+from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth.password_validation import validate_password
+from django.core.cache import cache
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
+from django.http import JsonResponse
+from django.middleware.csrf import get_token
+from django.views.decorators.cache import never_cache
+from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
+from django.views.decorators.http import require_GET, require_POST
+
+from .models import Exploitation
+
+User = get_user_model()
+ACTIVITIES = {"chair", "pondeuses", "couvoir"}
+
+
+def failure(message, status=400):
+    return JsonResponse({"detail": message}, status=status)
+
+
+def csrf_failure(request, reason=""):
+    return failure("Session de sécurité expirée. Rechargez la page.", 403)
+
+
+def phone_number(value):
+    if not isinstance(value, str):
+        return None
+    value = re.sub(r"[\s-]", "", value)
+    if value.startswith("00223"):
+        value = "+" + value[2:]
+    if re.fullmatch(r"[0-9]{8}", value):
+        value = "+223" + value
+    return value if re.fullmatch(r"\+223[0-9]{8}", value) else None
+
+
+def body(request):
+    if request.content_type != "application/json" or len(request.body) > 8192:
+        return None
+    try:
+        data = json.loads(request.body)
+        return data if isinstance(data, dict) else None
+    except (ValueError, UnicodeError):
+        return None
+
+
+def limited(request, action, maximum, identity=""):
+    # Local development cache. Use a shared cache and trusted proxy policy in production.
+    raw = f"{action}:{request.META.get('REMOTE_ADDR', '')}:{identity}"
+    key = "auth:" + hashlib.sha256(raw.encode()).hexdigest()
+    if cache.add(key, 1, 300):
+        return False
+    try:
+        return cache.incr(key) > maximum
+    except ValueError:
+        cache.add(key, 1, 300)
+        return False
+
+
+def owner_data(request):
+    if not request.user.is_authenticated:
+        return None
+    farm = Exploitation.objects.filter(owner=request.user).first()
+    if farm is None:
+        return None
+    return {
+        "name": request.user.first_name,
+        "phone": request.user.username,
+        "exploitation": {"id": farm.pk, "name": farm.name, "locality": farm.locality, "activities": farm.activities},
+    }
+
+
+def session_data(request):
+    return {"user": owner_data(request), "csrfToken": get_token(request)}
+
+
+@never_cache
+@ensure_csrf_cookie
+@require_GET
+def session(request):
+    return JsonResponse(session_data(request))
+
+
+@never_cache
+@require_POST
+@csrf_protect
+def register(request):
+    if request.user.is_authenticated:
+        return failure("Déconnectez-vous avant de créer un autre compte.", 409)
+    if limited(request, "register", 15):
+        return failure("Trop de tentatives. Réessayez dans quelques minutes.", 429)
+    data = body(request)
+    if data is None:
+        return failure("Données invalides.")
+    name = data.get("name", "")
+    farm_name = data.get("farm", "")
+    locality = data.get("locality", "")
+    phone = phone_number(data.get("phone"))
+    password = data.get("password")
+    activities = data.get("activities")
+    if not all(isinstance(v, str) for v in (name, farm_name, locality, password)):
+        return failure("Informations invalides.")
+    if not phone or not name.strip() or len(name.strip()) > 150 or not farm_name.strip() or len(farm_name.strip()) > 150 or len(locality.strip()) > 100:
+        return failure("Vérifiez votre nom, téléphone et exploitation.")
+    if not isinstance(activities, list) or not activities or not all(isinstance(a, str) and a in ACTIVITIES for a in activities):
+        return failure("Sélectionnez au moins une activité.")
+    if len(password) > 128:
+        return failure("Mot de passe trop long.")
+    candidate = User(username=phone, first_name=name.strip())
+    try:
+        validate_password(password, candidate)
+    except ValidationError as exc:
+        return failure(" ".join(exc.messages))
+    try:
+        with transaction.atomic():
+            user = User.objects.create_user(username=phone, first_name=name.strip(), password=password)
+            Exploitation.objects.create(owner=user, name=farm_name.strip(), locality=locality.strip(), activities=sorted(set(activities)))
+    except IntegrityError:
+        return failure("Impossible de créer ce compte. Vérifiez vos informations ou connectez-vous.", 409)
+    login(request, user)
+    return JsonResponse(session_data(request), status=201)
+
+
+@never_cache
+@require_POST
+@csrf_protect
+def sign_in(request):
+    data = body(request)
+    if data is None:
+        return failure("Données invalides.")
+    phone = phone_number(data.get("phone"))
+    password = data.get("password")
+    if limited(request, "login-ip", 50) or limited(request, "login-phone", 10, phone or "invalid"):
+        return failure("Trop de tentatives. Réessayez dans quelques minutes.", 429)
+    if not phone or not isinstance(password, str) or len(password) > 128:
+        return failure("Téléphone ou mot de passe incorrect.", 401)
+    user = authenticate(request, username=phone, password=password)
+    if user is None or not Exploitation.objects.filter(owner=user).exists():
+        return failure("Téléphone ou mot de passe incorrect.", 401)
+    login(request, user)
+    return JsonResponse(session_data(request))
+
+
+@never_cache
+@require_POST
+@csrf_protect
+def sign_out(request):
+    logout(request)
+    return JsonResponse(session_data(request))
+
+
+@never_cache
+@require_GET
+def profile(request):
+    user = owner_data(request)
+    if user is None:
+        return failure("Connectez-vous pour continuer.", 401)
+    return JsonResponse(user)
