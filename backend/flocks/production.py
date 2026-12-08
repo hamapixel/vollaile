@@ -8,6 +8,7 @@ from accounts.views import failure
 from .models import Flock, House, DailyRecord, DailyRevision
 from .views import scoped, mutation, integer, string
 from .inventory import feed_changes, apply_movement
+from .finance import sold_birds, check_daily_ledger
 
 FIELDS = ("eggs", "broken", "feed_grams", "losses", "weighed_count", "weighed_grams", "notes", "feed_item_id")
 
@@ -34,12 +35,13 @@ def record_data(record):
 
 def day_data(lot, day):
     record = lot.daily_records.filter(day=day).first()
-    start = lot.initial_count - total_losses(lot.daily_records.filter(day__lt=day))
+    start = lot.initial_count - total_losses(lot.daily_records.filter(day__lt=day)) - sold_birds(lot, day__lt=day)
     data = record_data(record) if record else {
         "day": day.isoformat(), "version": 0, "eggs": 0, "broken": 0, "feed_grams": 0, "losses": 0,
         "weighed_count": 0, "weighed_grams": 0, "notes": "", "feed_item_id": None, "saleable_eggs": 0, "average_weight_grams": None}
     data["start_count"] = start
-    data["end_count"] = start - data["losses"]
+    data["sold_count"] = sold_birds(lot, day=day)
+    data["end_count"] = start - data["losses"] - data["sold_count"]
     data["laying_rate"] = round(data["eggs"] / start * 100, 2) if start and lot.kind == "pondeuses" else None
     return data
 
@@ -97,21 +99,19 @@ def save_daily(data, exploitation):
         return JsonResponse(day_data(lot, day))
     if version != (record.version if record else 0):
         return failure("Cette journée a été modifiée. Rechargez-la avant de continuer.", 409)
-    before = lot.initial_count - total_losses(lot.daily_records.filter(day__lt=day))
+    before = lot.initial_count - total_losses(lot.daily_records.filter(day__lt=day)) - sold_birds(lot, day__lt=day)
     other_losses = total_losses(lot.daily_records.exclude(day=day))
-    new_living = lot.initial_count - other_losses - values["losses"]
+    new_living = lot.initial_count - other_losses - values["losses"] - sold_birds(lot)
     if new_living < 0 or values["losses"] > before:
         return failure("Les pertes dépassent l’effectif disponible.")
     if values["weighed_count"] > before:
         return failure("Le nombre pesé dépasse l’effectif disponible.")
     if before == 0 and (values["eggs"] or values["feed_grams"] or values["weighed_count"]):
         return failure("Ce lot n’a plus de volailles à cette date.")
-    # A historical correction must not invalidate a later recorded weighing or production.
-    remaining = before - values["losses"]
-    for later in lot.daily_records.filter(day__gt=day).order_by("day"):
-        if later.weighed_count > remaining or later.losses > remaining or (remaining == 0 and (later.eggs or later.feed_grams)):
-            return failure("Cette correction rend une journée ultérieure incohérente. Corrigez d’abord cette journée.", 409)
-        remaining -= later.losses
+    try:
+        new_living = check_daily_ledger(lot, day, values)
+    except ValueError as exc:
+        return failure(str(exc), 409)
     house = House.objects.select_for_update().get(pk=lot.house_id)
     other_occupied = house.flocks.exclude(pk=lot.pk).aggregate(total=Sum("living_count"))["total"] or 0
     if other_occupied + new_living > house.capacity:

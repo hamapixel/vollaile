@@ -9,7 +9,7 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET, require_POST
 from accounts.models import Exploitation
 from accounts.views import body, failure
-from .models import Farm, House, Flock, DailyRecord, StockItem, HealthTask
+from .models import Farm, House, Flock, DailyRecord, StockItem, HealthTask, Sale
 
 
 def scoped(view):
@@ -86,6 +86,7 @@ def overview(request, exploitation):
         eggs=Sum("eggs"), broken=Sum("broken"), feed_grams=Sum("feed_grams"), losses=Sum("losses"))
     totals = {key: value or 0 for key, value in daily.items()}
     totals["saleable_eggs"] = totals["eggs"] - totals["broken"]
+    totals["revenue"] = Sale.objects.filter(flock__house__farm__exploitation=exploitation,day=timezone.localdate()).aggregate(n=Sum("total"))["n"] or 0
     pending = HealthTask.objects.filter(flock__house__farm__exploitation=exploitation, completed_date__isnull=True)
     alerts = {"low_stock": StockItem.objects.filter(exploitation=exploitation, balance__lte=F("threshold")).count(),
               "health_due": pending.filter(due_date__lte=timezone.localdate()).count(),

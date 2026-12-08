@@ -165,3 +165,44 @@ class HatchReading(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["batch","day"], name="unique_hatch_reading_day")]
+
+
+class Sale(models.Model):
+    flock = models.ForeignKey(Flock, on_delete=models.PROTECT, related_name="sales")
+    request_id = models.UUIDField(unique=True)
+    day = models.DateField()
+    product = models.CharField(max_length=10)
+    unit = models.CharField(max_length=10)
+    quantity = models.PositiveIntegerField()
+    pack_size = models.PositiveIntegerField(default=1)
+    weight_grams = models.PositiveBigIntegerField(default=0)
+    unit_price = models.PositiveBigIntegerField()
+    total = models.PositiveBigIntegerField()
+    customer = models.CharField(max_length=120, blank=True)
+    phone = models.CharField(max_length=32, blank=True)
+    initial_paid = models.PositiveBigIntegerField(default=0)
+    initial_method = models.CharField(max_length=16, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def reference(self):
+        return f"VTE-{self.day.year}-{self.pk:06d}"
+
+
+class SalePayment(models.Model):
+    sale = models.ForeignKey(Sale, on_delete=models.PROTECT, related_name="payments")
+    request_id = models.UUIDField(unique=True)
+    day = models.DateField()
+    amount = models.PositiveBigIntegerField()
+    method = models.CharField(max_length=16)
+
+
+class Expense(models.Model):
+    exploitation = models.ForeignKey(Exploitation, on_delete=models.PROTECT, related_name="expenses")
+    flock = models.ForeignKey(Flock, null=True, blank=True, on_delete=models.PROTECT, related_name="expenses")
+    request_id = models.UUIDField(unique=True)
+    day = models.DateField()
+    category = models.CharField(max_length=20)
+    description = models.CharField(max_length=200)
+    amount = models.PositiveBigIntegerField()
+    method = models.CharField(max_length=16)

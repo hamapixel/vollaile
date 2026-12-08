@@ -59,7 +59,7 @@ export default function InventoryWorkspace({page,token,onBack}:{page:'Stocks'|'V
  </fieldset><button className="primary" type="submit" disabled={busy}>{busy?'Enregistrement…':'Enregistrer'}</button></form></section>:page==='Stocks'?<>
  <div className="metrics"><article className="metric"><Package size={26}/><span>Produits</span><strong>{stock.items.length}</strong></article><article className="metric"><Wheat size={26}/><span>Stocks faibles</span><strong>{stock.items.filter(lowStock).length}</strong></article></div>
  <button className="primary" onClick={()=>open('item')}><Plus size={20}/> Ajouter un produit</button>
- <p className="report-note">Œufs commercialisables produits : {stock.eggs_produced}. Le stock d’œufs disponible sera calculé après intégration des ventes et sorties.</p>
+ <p className="report-note">Œufs disponibles : {stock.eggs_available} · Total produit : {stock.eggs_produced}.</p>
  {stock.items.map(i=><button key={i.id} className="farm-card daily-history" onClick={()=>open('move',i)}><Package size={24}/><div><strong>{i.name}</strong><small>{categories.find(c=>c.id===i.category)?.label}{lowStock(i)?' · Stock faible':''}</small></div><strong>{displayQuantity(i.balance,i.category)}</strong><Plus size={18}/></button>)}
  {!stock.items.length&&<article className="empty-state"><Package size={32}/><h2>Aucun produit</h2><p>Ajoutez vos aliments et produits sanitaires.</p></article>}
  {stock.movements.length>0&&<><h2><History size={18}/> Derniers mouvements</h2>{stock.movements.map(m=><article className="farm-card" key={m.id}><div><strong>{m.item}</strong><small>{m.notes}</small><small>{new Date(m.created_at).toLocaleDateString('fr-FR')}</small></div><strong>{m.delta>0?'+':''}{displayQuantity(m.delta,m.category)}</strong></article>)}</>}
