@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react'
-import {Bird,House,Layers,Syringe,ShoppingCart,Moon,Sun,LogOut,Eye,EyeOff,ArrowLeft,UserRound,Plus,Check} from 'lucide-react'
+import {Bird,House,Layers,Syringe,ShoppingCart,Moon,Sun,LogOut,Eye,EyeOff,ArrowLeft,UserRound,Plus,Check,ArrowRight,LockKeyhole,PlayCircle,ShieldCheck,Egg,Wheat} from 'lucide-react'
 import {activities,authRequest,normalizePhone} from './auth'
 import type {Account,Activity,Session} from './auth'
 import Demo from './Demo'
@@ -48,22 +48,22 @@ export default function App(){
   if(demo)return <><div className="demo-return"><button onClick={()=>setDemo(false)}><ArrowLeft size={18}/> Quitter la démonstration</button></div><Demo/></>
   const user=session?.user
   return <div className={'app '+(dark?'dark':'')+(user?'':' auth-app')}>
-    <header className="hero"><div className="top"><div className="brand"><Bird size={40}/><div><strong>Aviculture</strong><small>🇲🇱 Mali</small></div></div><div className="tools"><button aria-label={dark?'Mode clair':'Mode sombre'} onClick={()=>setDark(!dark)}>{dark?<Sun/>:<Moon/>}</button></div></div>
-      <h1>{user?(page==='Accueil'?'Aujourd’hui':page):register?'Créer mon exploitation':'Bienvenue !'}</h1>
-      {user?<div className="scope"><House/><span>{user.exploitation.name}</span></div>:<p className="auth-subtitle">Votre élevage, simplement.</p>}
+    <header className={user?"hero":"hero auth-hero"}><div className="top"><div className="brand"><Bird size={40}/><div><strong>Aviculture</strong><small>🇲🇱 Mali</small></div></div><div className="tools"><button aria-label={dark?'Mode clair':'Mode sombre'} onClick={()=>setDark(!dark)}>{dark?<Sun/>:<Moon/>}</button></div></div>
+      {user?<><h1>{page==='Accueil'?'Aujourd’hui':page}</h1><div className="scope"><House/><span>{user.exploitation.name}</span></div></>:<div className="auth-story"><div className="auth-eyebrow"><span/> PENSÉ POUR LES ÉLEVEURS</div><h2>Votre élevage.<br/><em>Votre réussite.</em></h2><p>Gérez vos lots, votre production et vos ventes, en toute simplicité.</p><FarmIllustration/><div className="auth-benefits"><span><Egg size={18}/> Production</span><span><Wheat size={18}/> Alimentation</span><span><ShoppingCart size={18}/> Ventes</span></div></div>}
     </header>
-    <main className={user?'':'auth-main'}>
+    <main className={user?'':'auth-main'}>{!user&&<div className="auth-heading"><span className="auth-kicker">VOTRE ESPACE ÉLEVEUR</span><h1>{register?'Créer mon exploitation':'Bon retour !'}</h1><p>{register?'Commencez à gérer votre élevage en quelques instants.':'Connectez-vous pour retrouver votre exploitation.'}</p></div>}
       {error&&<p role="alert" className="error">{error}</p>}
       {loading?<p role="status">Connexion au service…</p>:!session?<button className="primary" onClick={refresh}>Réessayer</button>:user?<Workspace user={user} page={page} signOut={signOut} busy={busy}/>:<>
       <form className="auth-form" onSubmit={e=>{e.preventDefault();void submit()}}>
-        {register&&<><label>Nom et prénom<input required maxLength={150} autoComplete="name" value={name} onChange={e=>setName(e.target.value)}/></label><label>Nom de l’exploitation<input required maxLength={150} value={farm} onChange={e=>setFarm(e.target.value)}/></label><label>Localité (facultatif)<input maxLength={100} value={locality} onChange={e=>setLocality(e.target.value)}/></label></>}
-        <label>Téléphone<div className="phone-input"><span>+223</span><input required type="tel" inputMode="tel" autoComplete="tel-national" placeholder="70 12 34 56" maxLength={24} value={phone} onChange={e=>setPhone(e.target.value)}/></div></label>
-        <label>Mot de passe<div className="password-input"><input required type={show?'text':'password'} autoComplete={register?'new-password':'current-password'} minLength={register?10:undefined} maxLength={128} value={password} onChange={e=>setPassword(e.target.value)}/><button type="button" aria-label={show?'Masquer le mot de passe':'Afficher le mot de passe'} onClick={()=>setShow(!show)}>{show?<EyeOff/>:<Eye/>}</button></div></label>
+        {register&&<><label>Nom et prénom<input required maxLength={150} name="fullName" autoComplete="name" value={name} onChange={e=>setName(e.target.value)}/></label><label>Nom de l’exploitation<input required name="organization" autoComplete="organization" maxLength={150} value={farm} onChange={e=>setFarm(e.target.value)}/></label><label>Localité (facultatif)<input name="locality" autoComplete="address-level2" maxLength={100} value={locality} onChange={e=>setLocality(e.target.value)}/></label></>}
+        <label>Téléphone<div className="phone-input"><span className="dial-code"><span className="mali-flag" aria-hidden="true"/> +223</span><input required name="username" type="tel" inputMode="tel" autoComplete={register?"tel-national":"username"} placeholder="70 12 34 56" maxLength={24} value={phone} onChange={e=>setPhone(e.target.value)}/></div></label>
+        <label>Mot de passe<div className="password-input"><LockKeyhole className="field-icon" size={19} aria-hidden="true"/><input required name="password" placeholder={register?"10 caractères minimum":"Votre mot de passe"} type={show?'text':'password'} autoComplete={register?'new-password':'current-password'} minLength={register?10:undefined} maxLength={128} value={password} onChange={e=>setPassword(e.target.value)}/><button type="button" aria-label={show?'Masquer le mot de passe':'Afficher le mot de passe'} onClick={()=>setShow(!show)}>{show?<EyeOff/>:<Eye/>}</button></div></label>
         {register&&<fieldset><legend>Votre activité</legend>{activities.map(a=><label key={a.id} className={'activity '+(selected.includes(a.id)?'selected':'')}><input type="checkbox" checked={selected.includes(a.id)} onChange={()=>toggleActivity(a.id)}/><span>{a.label}</span>{selected.includes(a.id)&&<Check size={18}/>}</label>)}</fieldset>}
-        <button className="primary" disabled={busy} type="submit">{busy?'Veuillez patienter…':register?'Créer mon compte':'Se connecter'}</button>
+        <button className="primary" disabled={busy} type="submit">{busy?'Veuillez patienter…':register?'Créer mon compte':'Se connecter'}{!busy&&<ArrowRight size={20}/>}</button>
       </form>
-      <button className="text-button" disabled={busy} onClick={()=>{setRegister(!register);setError('');setPassword('')}}>{register?'Déjà un compte ? Se connecter':'Nouveau ? Créer mon exploitation'}</button>
-      <button className="text-button muted" onClick={()=>setDemo(true)}>Découvrir la démonstration</button>
+      <div className="auth-switch"><span>{register?'Déjà un compte ?':'Nouveau sur Aviculture ?'}</span><button className="text-button" disabled={busy} onClick={()=>{setRegister(!register);setError('');setPassword('');setShow(false)}}>{register?'Se connecter':'Créer mon exploitation'}</button></div>
+      <button className="auth-demo" onClick={()=>setDemo(true)} disabled={busy}><PlayCircle size={19}/> Découvrir la démonstration</button>
+      <p className="auth-trust"><ShieldCheck size={16}/> Connexion sécurisée à votre espace</p>
       </>}
     </main>
     {user&&<nav aria-label="Navigation principale">{nav.map(({name,Icon})=><button key={name} className={page===name?'active':''} aria-current={page===name?'page':undefined} onClick={()=>{setPage(name);setError('')}}><Icon size={24}/><span>{name}</span></button>)}</nav>}
@@ -73,4 +73,27 @@ function Workspace({user,page,signOut,busy}:{user:Account;page:Page;signOut:()=>
   if(page==='Profil')return <article className="metric"><UserRound size={32}/><h2>{user.name}</h2><span>{user.phone}</span><p>{user.exploitation.name}{user.exploitation.locality?' · '+user.exploitation.locality:''}</p><p>{activities.filter(a=>user.exploitation.activities.includes(a.id)).map(a=>a.label).join(' · ')}</p><button className="primary" disabled={busy} onClick={()=>void signOut()}><LogOut/> Se déconnecter</button></article>
   if(page==='Accueil')return <><h2>Bonjour, {user.name}</h2><div className="metrics">{[{label:'Volailles',Icon:Bird},{label:'Production',Icon:Layers},{label:'Vaccins',Icon:Syringe},{label:'Ventes',Icon:ShoppingCart}].map(({label,Icon})=><article key={label} className="metric"><Icon size={30}/><span>{label}</span><strong>—</strong></article>)}</div><article className="empty-state"><Plus size={32}/><h2>Votre exploitation est prête</h2><p>Votre compte est créé. La gestion de vos poulaillers et de vos lots sera activée dans la prochaine phase.</p></article></>
   return <article className="empty-state"><Layers size={34}/><h2>{page}</h2><p>Ce module métier n’est pas encore disponible. Aucune donnée fictive n’est ajoutée à votre exploitation.</p></article>
+}
+
+function FarmIllustration(){
+  return <svg className="farm-art" viewBox="0 0 420 235" fill="none" aria-hidden="true">
+    <circle cx="294" cy="76" r="64" fill="#e7b96b" opacity=".14"/>
+    <path d="M0 184Q100 127 213 180T420 171V235H0Z" fill="#28664f"/>
+    <path d="M0 213Q125 160 234 204T420 190V235H0Z" fill="#194f40"/>
+    <path d="M35 127L116 65L197 127V204H35Z" fill="#37816a"/>
+    <path d="M25 129L116 58L207 129" stroke="#91c4a7" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round"/>
+    <path d="M90 204V153a26 26 0 0 1 52 0v51" fill="#164b3b"/>
+    <path d="M60 141h19v23H60zM154 141h19v23h-19z" fill="#c6dec2" opacity=".7"/>
+    <path d="M219 151l-20-43 39 14 17-23 8 40" fill="#f0d8a7"/>
+    <path d="M213 151c0-30 34-54 71-42 12-12 13-36 33-44 29-11 48 14 37 36-7 14-23 24-23 44 0 34-26 57-65 57-31 0-53-18-53-51Z" fill="#fbedd2"/>
+    <path d="M301 69c-8-15-1-27 7-19 2-15 14-13 16 0 12-8 21 3 10 15" fill="#d97b4d"/>
+    <path d="M351 78l22 10-23 9" fill="#e8a34a"/>
+    <circle cx="338" cy="81" r="4.5" fill="#163c31"/>
+    <path d="M350 100c6 4 6 14-3 16-7-1-7-11-4-15" fill="#d97b4d"/>
+    <path d="M243 152q21-21 48-7-5 34-32 33" fill="#e7d2a9"/>
+    <path d="M267 201v16m27-20v20m-36 1h20m6 0h20" stroke="#dca85c" strokeWidth="5" strokeLinecap="round"/>
+    <ellipse cx="362" cy="207" rx="13" ry="18" transform="rotate(18 362 207)" fill="#f4dfb7"/>
+    <ellipse cx="385" cy="211" rx="12" ry="17" transform="rotate(-18 385 211)" fill="#dab17a"/>
+    <path d="M10 224q6-35 19-37m-11 37q-2-20-16-25M404 222q-2-31 11-42m-9 44q-8-19-20-21" stroke="#6ca68a" strokeWidth="4" strokeLinecap="round"/>
+  </svg>
 }
