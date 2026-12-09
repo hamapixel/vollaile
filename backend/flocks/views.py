@@ -73,7 +73,7 @@ def house_data(house):
 def flock_data(lot):
     return {"id": lot.pk, "reference": lot.reference, "house_id": lot.house_id, "kind": lot.kind, "strain": lot.strain,
             "arrival_date": lot.arrival_date.isoformat(), "arrival_age": lot.arrival_age, "age_days": lot.age_days,
-            "initial_count": lot.initial_count, "living_count": lot.living_count, "origin": lot.origin, "purchase_cost": lot.purchase_cost}
+            "initial_count": lot.initial_count, "living_count": lot.living_count, "origin": lot.origin, "purchase_cost": lot.purchase_cost, "sale_age": lot.sale_age}
 
 
 @never_cache
@@ -137,5 +137,45 @@ def create_flock(data, exploitation):
         return failure("Capacité du poulailler insuffisante.", 409)
     lot = Flock.objects.create(house=house,kind=kind,strain=string(data,"strain",100),arrival_date=arrival,
         arrival_age=integer(data,"arrival_age",0,3650,0), initial_count=quantity,living_count=quantity,
-        origin=string(data,"origin",120),purchase_cost=integer(data,"purchase_cost",0,10**12,0))
+        origin=string(data,"origin",120),purchase_cost=integer(data,"purchase_cost",0,10**12,0), sale_age=sale_target(data,kind))
     return JsonResponse(flock_data(lot), status=201)
+
+
+def sale_target(data,kind):
+    value=data.get("sale_age")
+    if value is None:
+        return None
+    if kind!="chair":
+        raise ValueError("L’âge de vente prévu est réservé aux lots de chair.")
+    return integer(data,"sale_age",1,3650)
+
+
+@mutation
+def update_house(data, exploitation):
+    house=House.objects.select_for_update().filter(pk=integer(data,"house_id",1,2**63-1),farm__exploitation=exploitation).first()
+    if house is None:
+        return failure("Poulailler introuvable.",404)
+    capacity=integer(data,"capacity",1,1000000)
+    occupied=house.flocks.aggregate(total=Sum("living_count"))["total"] or 0
+    if capacity<occupied:
+        return failure(f"Capacité insuffisante : {occupied} volailles sont déjà présentes.",409)
+    house.name=string(data,"name",100,True)
+    house.capacity=capacity
+    house.save(update_fields=["name","capacity"])
+    return JsonResponse(house_data(house))
+
+
+@mutation
+def update_cycle(data, exploitation):
+    lot=Flock.objects.select_for_update().filter(pk=integer(data,"lot_id",1,2**63-1),house__farm__exploitation=exploitation).first()
+    if lot is None:
+        return failure("Lot introuvable.",404)
+    kind=string(data,"kind",16,True)
+    if kind!=lot.kind and not (lot.kind=="poussins" and kind in {"chair","pondeuses"} and kind in exploitation.activities):
+        return failure("Seul un lot de poussins peut être orienté vers chair ou ponte.")
+    if kind not in {"chair","pondeuses","poussins"}:
+        return failure("Type invalide.")
+    lot.sale_age=sale_target(data,kind)
+    lot.kind=kind
+    lot.save(update_fields=["kind","sale_age"])
+    return JsonResponse(flock_data(lot))

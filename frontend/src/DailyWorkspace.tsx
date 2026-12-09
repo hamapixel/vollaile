@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react'
 import {Egg,Wheat,Activity,Scale,Minus,Plus,Save,CalendarDays,ArrowLeft,FileText} from 'lucide-react'
-import {flockRequest,kinds,today} from './flocks'
+import {flockRequest,kinds,today,cycleStatus} from './flocks'
 import type {Overview} from './flocks'
 import DailyReport from './DailyReport'
 import type {Stock,Item} from './inventory'
@@ -57,17 +57,19 @@ export default function DailyWorkspace({token,onLots,onBack}:{token:string;onLot
  return <section className="daily-workspace">
  <div className="daily-toolbar"><button className="small-action" onClick={reportMode?()=>setReportMode(false):onBack} disabled={busy}><ArrowLeft size={18}/> {reportMode?'Retour à la saisie':'Accueil'}</button>{record&&record.version>0&&record.day===day&&!reportMode&&!loading&&<button className="small-action" onClick={()=>setReportMode(true)} disabled={busy}><FileText size={18}/> Voir le rapport</button>}</div>
  <div className="auth-form farm-form daily-selector report-controls"><label>Lot<select value={lotId} disabled={busy} onChange={e=>{const l=overview.lots.find(v=>String(v.id)===e.target.value);setRecord(null);setFields(null);setHistory([]);setLotId(e.target.value);if(l&&day<l.arrival_date)setDay(l.arrival_date)}}>{overview.lots.map(l=><option key={l.id} value={l.id}>{l.reference}</option>)}</select></label><label>Date<input type="date" value={day} min={lot?.arrival_date} max={today()} disabled={busy} onChange={e=>{if(e.target.value){setRecord(null);setFields(null);setDay(e.target.value)}}}/></label></div>
- {lot&&<p className="daily-lot-label">{kinds.find(k=>k.id===lot.kind)?.label}{lot.strain?" · "+lot.strain:""}</p>}
+ {lot&&<p className="daily-lot-label">{kinds.find(k=>k.id===lot.kind)?.label}{lot.strain?" · "+lot.strain:""} · {lot.arrival_age+Math.max(0,Math.round((Date.parse(day)-Date.parse(lot.arrival_date))/86400000))} j à cette date</p>}
  {error&&<><p role="alert" className="error">{error}</p><button className="small-action" disabled={busy} onClick={()=>setReload(n=>n+1)}>Recharger la journée</button></>}
  {notice&&<p role="status" className="success">{notice}</p>}
+ {lot?.kind==='chair'&&<p className="cycle-note">{cycleStatus(lot)} (aujourd’hui). Contrôlez le poids avant la vente.</p>}
  {loading?<p role="status">Chargement de la journée…</p>:record&&fields&&lot&&(reportMode&&record.version>0?<DailyReport record={record} lot={lot} overview={overview} feedName={feedItems.find(i=>i.id===record.feed_item_id)?.name} onEdit={()=>{setFields(fromRecord(record));setReportMode(false)}}/>:<form onSubmit={e=>{e.preventDefault();void save()}}>
  <div className="daily-meta"><span>{fmt(record.start_count)} volailles en début de journée</span><span>{record.version?'Déjà saisie':'Nouvelle saisie'}</span></div>
  <fieldset className="daily-fields" disabled={busy}>
  {lot.kind==='pondeuses'&&<><Counter label="Œufs récoltés" Icon={Egg} value={fields.eggs} onChange={v=>change('eggs',v)}/><Counter label="Dont cassés" Icon={Egg} value={fields.broken} onChange={v=>change('broken',v)}/></>}
  <Counter label="Aliment (kg)" Icon={Wheat} value={fields.feed} onChange={v=>change('feed',v)} decimal/>
  <label className="stock-feed-select">Aliment utilisé<select value={fields.feedItem} onChange={e=>change('feedItem',e.target.value)}><option value="0">Hors stock / non affecté</option>{feedItems.map(i=><option key={i.id} value={i.id}>{i.name} · {displayQuantity(i.balance,i.category)}</option>)}</select><small>{fields.feedItem==='0'?'Aucun mouvement de stock pour cette saisie.':'Le stock sera ajusté automatiquement.'}</small></label>
+ <div className="cycle-note">Volailles vendues ce jour : <strong>{fmt(record.sold_count)}</strong> · saisies depuis Ventes.</div>
  <Counter label="Mortalité" Icon={Activity} value={fields.losses} onChange={v=>change('losses',v)}/>
- <details className="optional-fields"><summary><Scale size={17}/> Pesée et observations</summary><Counter label="Volailles pesées" Icon={Scale} value={fields.weighed} onChange={v=>change('weighed',v)}/><Counter label="Poids total (kg)" Icon={Scale} value={fields.weight} onChange={v=>change('weight',v)} decimal/><label>Observations<textarea maxLength={500} rows={3} value={fields.notes} onChange={e=>change('notes',e.target.value)}/></label></details>
+ <details className="optional-fields" open={lot.kind==='chair'?true:undefined}><summary><Scale size={17}/> Pesée et observations</summary><Counter label="Volailles pesées" Icon={Scale} value={fields.weighed} onChange={v=>change('weighed',v)}/><Counter label="Poids total (kg)" Icon={Scale} value={fields.weight} onChange={v=>change('weight',v)} decimal/><label>Observations<textarea maxLength={500} rows={3} value={fields.notes} onChange={e=>change('notes',e.target.value)}/></label></details>
  </fieldset>
  <div className="daily-preview"><div><small>Effectif fin de journée</small><strong>{fmt(Math.max(0,record.start_count-record.sold_count-(Number(fields.losses)||0)))}</strong></div>{lot.kind==='pondeuses'&&<div><small>Œufs commercialisables</small><strong>{fmt(eggCount(Number(fields.eggs)||0,Number(fields.broken)||0))}</strong></div>}</div>
  <div className="daily-save-bar"><button type="submit" className="primary" disabled={busy}><Save size={20}/>{busy?'Enregistrement…':record.version?'Mettre à jour la journée':'Enregistrer la journée'}</button></div>

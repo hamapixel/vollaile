@@ -76,3 +76,30 @@ class FlockTests(TestCase):
         c=Client(enforce_csrf_checks=True)
         c.force_login(self.owner)
         self.assertEqual(c.post("/api/v1/flocks/farms/",json.dumps({"name":"X"}),content_type="application/json").status_code,403)
+
+    def test_update_house_capacity(self):
+        self.assertEqual(self.post("lots",self.lot).status_code,201)
+        payload={"house_id":self.house.pk,"name":"P1 modifié","capacity":150}
+        self.assertEqual(self.post("houses/update",payload).json()["capacity"],150)
+        self.assertEqual(self.post("houses/update",{**payload,"capacity":59}).status_code,409)
+        self.house.refresh_from_db()
+        self.assertEqual(self.house.capacity,150)
+    def test_update_house_cross_tenant(self):
+        self.assertEqual(self.post("houses/update",{"house_id":self.foreign_house.pk,"name":"X","capacity":120}).status_code,404)
+    def test_chair_cycle_from_day_one(self):
+        r=self.post("lots",{**self.lot,"kind":"chair","arrival_age":0,"sale_age":45})
+        self.assertEqual(r.status_code,201)
+        self.assertEqual(r.json()["sale_age"],45)
+        self.assertEqual(r.json()["age_days"],5)
+        self.assertEqual(self.post("lots/cycle",{"lot_id":r.json()["id"],"kind":"chair","sale_age":50}).json()["sale_age"],50)
+    def test_classify_chicks_preserves_lot(self):
+        r=self.post("lots",{**self.lot,"kind":"poussins"})
+        pk=r.json()["id"]
+        updated=self.post("lots/cycle",{"lot_id":pk,"kind":"chair","sale_age":42})
+        self.assertEqual(updated.status_code,200)
+        self.assertEqual(updated.json()["id"],pk)
+        self.assertEqual(updated.json()["living_count"],60)
+        self.assertEqual(self.post("lots/cycle",{"lot_id":pk,"kind":"pondeuses","sale_age":None}).status_code,400)
+    def test_sale_age_validation(self):
+        self.assertEqual(self.post("lots",{**self.lot,"sale_age":45}).status_code,400)
+        self.assertEqual(self.post("lots",{**self.lot,"kind":"chair","sale_age":0}).status_code,400)

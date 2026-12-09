@@ -32,6 +32,7 @@ class Flock(models.Model):
     strain = models.CharField(max_length=100, blank=True)
     arrival_date = models.DateField()
     arrival_age = models.PositiveIntegerField(default=0)
+    sale_age = models.PositiveIntegerField(null=True, blank=True)
     initial_count = models.PositiveIntegerField()
     living_count = models.PositiveIntegerField()
     origin = models.CharField(max_length=120, blank=True)
