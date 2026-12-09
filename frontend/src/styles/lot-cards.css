@@ -1,0 +1,25 @@
+/* Mobile-first lot cards: identity and count first, actions on a dedicated row. */
+.app .farm-help{margin:10px 0;background:var(--surface)}
+.farm-help p{font-size:.85rem;line-height:1.55;margin:8px 0;overflow-wrap:anywhere}
+.app .farm-card.lot-card{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:13px;max-width:100%}
+.app .lot-card-main{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:start;gap:9px;min-width:0}
+.lot-card-main>svg{color:var(--green);margin-top:2px}
+.app .lot-card-info{min-width:0;overflow-wrap:anywhere}
+.app .lot-card-info>strong{display:block;font-size:.96rem;line-height:1.35;font-weight:700;word-break:normal;overflow-wrap:anywhere}
+.app .lot-card-info small{font-size:.78rem;line-height:1.45;display:block;overflow-wrap:anywhere}
+.app .lot-card-info small svg{vertical-align:-2px;margin-right:2px}
+.app .lot-card-info .lot-ref{font-size:.7rem;font-variant-numeric:tabular-nums}
+.app .lot-card .lot-count{min-width:0;max-width:100%;text-align:right}
+.app .lot-card .lot-count strong{font-size:1.18rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.app .lot-card .lot-count small{font-size:.72rem;justify-content:flex-end}
+.lot-cycle-note{margin:0;color:var(--muted);font-size:.78rem;line-height:1.45;overflow-wrap:anywhere}
+.app .lot-card-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border-top:1px solid var(--border);padding-top:9px}
+.app .lot-card-actions>button:only-child{grid-column:1/-1}
+.app .lot-card-actions button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;max-width:100%;min-height:44px;padding:7px;font-size:.8rem;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+.app .lot-card-actions svg{flex:none}
+.app .farm-form-panel,.app .farm-form,.app .farm-form label,.app .farm-form input,.app .farm-form select{min-width:0;max-width:100%}
+.app .farm-form input,.app .farm-form select{font-size:16px;font-family:inherit}
+.app .monitor-card>div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:360px){.app .lot-card-main{grid-template-columns:22px minmax(0,1fr) auto;gap:7px}.app .lot-card .lot-count strong{font-size:1rem}.app .lot-card-actions button{font-size:.75rem}.app .lot-card-info>strong{font-size:.9rem}}
+@media(max-width:320px){.app .lot-card-main{grid-template-columns:22px minmax(0,1fr)}.app .lot-card .lot-count{grid-column:2;text-align:left}.app .lot-card .lot-count small{display:inline;margin-left:5px}.app .lot-card-actions{grid-template-columns:minmax(0,1fr)}}
+

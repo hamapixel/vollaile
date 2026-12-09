@@ -1,0 +1,15 @@
+/* P06: one step at a time, compact hatchery workflow. */
+.hatch-fields{display:grid;gap:12px}.hatch-fields>label{display:grid;gap:6px;font-size:.85rem;font-weight:700;min-width:0}.hatch-fields .hatch-check{display:flex;align-items:center;gap:8px;min-height:44px}.hatch-check input{accent-color:#047857;width:18px;height:18px}.hatch-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hatch-actions .primary{grid-column:1/-1;margin:0 0 10px}.hatch-actions .secondary-action{padding:8px;font-size:.8rem}.hatch-total{background:var(--bg);border-radius:10px;padding:12px;font-size:.85rem;overflow-wrap:anywhere}.hatch-workspace h2{font-size:1.05rem}.hatch-workspace .report-lines strong{text-align:right;overflow-wrap:anywhere;min-width:0}.hatch-workspace .health-card{overflow-wrap:anywhere}.hatch-workspace .health-card .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.hatch-workspace .metric strong{font-size:1.45rem}
+
+/* P06 — optional glossary: accessible native disclosure, no extra navigation. */
+.hatch-help{border:1px solid var(--border);border-radius:12px;background:var(--surface);margin:0 0 12px;min-width:0}.hatch-help summary{display:flex;align-items:center;gap:8px;padding:10px 12px;min-height:44px;color:var(--green);font-size:.82rem;font-weight:700;cursor:pointer;list-style:none}.hatch-help summary::-webkit-details-marker{display:none}.hatch-help summary:focus-visible{outline:2px solid var(--green);outline-offset:2px;border-radius:10px}.hatch-help summary span{flex:1;min-width:0}.hatch-help summary svg{flex:none}.hatch-help[open] .help-chevron{transform:rotate(90deg)}.hatch-help-body{padding:0 12px 12px;border-top:1px solid var(--border)}.hatch-help-body dl{margin:0}.hatch-help-body dl>div{padding:10px 0;border-bottom:1px solid var(--border)}.hatch-help-body dt{font-size:.85rem;font-weight:750;color:var(--ink)}.hatch-help-body dd{font-size:.79rem;line-height:1.55;margin:4px 0 0;color:var(--muted);overflow-wrap:anywhere}.hatch-help-example{background:var(--bg);border-radius:10px;padding:12px;margin-top:12px;font-size:.8rem;line-height:1.5}.hatch-help-example p{margin:5px 0 0;color:var(--muted)}
+
+/* Field-level hatchery definitions, shared with the glossary. */
+.hatch-fields .hatch-field-help{display:block;color:var(--muted);font-size:.75rem;font-weight:400;line-height:1.45;margin:0;overflow-wrap:anywhere}
+.hatch-optional{font-size:.72rem;font-weight:400;color:var(--muted)}
+.hatch-result-field{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 12px;border:1px solid var(--border);background:var(--bg)}
+.hatch-result-field>div{min-width:0}.hatch-result-field>div>small{display:block;color:var(--muted);font-size:.7rem;margin-top:3px}
+.hatch-result-field output{font-size:1.35rem;font-weight:750;color:var(--green);overflow-wrap:anywhere;max-width:100%}
+.hatch-result-field>p{grid-column:1/-1}
+.hatch-field-warning{font-size:.75rem;color:var(--ink);font-weight:700;margin:3px 0 0}
+

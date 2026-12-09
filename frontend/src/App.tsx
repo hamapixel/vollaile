@@ -1,21 +1,32 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useState,lazy,Suspense} from 'react'
 import {CalendarDays,Bird,House,Layers,Syringe,ShoppingCart,Moon,Sun,LogOut,Eye,EyeOff,UserRound,Plus,Check,ArrowRight,LockKeyhole,ClipboardList,Menu,Package,Egg,Bell,ChartNoAxesCombined,Settings,ShieldCheck} from 'lucide-react'
-import FarmWorkspace from './FarmWorkspace'
-import WorkersWorkspace from './WorkersWorkspace'
+
+
 import LoadingScreen from './LoadingScreen'
-import DailyWorkspace from './DailyWorkspace'
-import InventoryWorkspace from './InventoryWorkspace'
-import HatchWorkspace from './HatchWorkspace'
-import FinanceWorkspace from './FinanceWorkspace'
+
+
+
+
 import {DocumentProvider,PreviewToolbar,useDocumentPreview} from './documents'
-import DocumentSettings from './DocumentSettings'
-import {SubscriptionPanel,InstallPanel} from './CommercialWorkspace'
-import ReportsWorkspace from './ReportsWorkspace'
-import StatisticsWorkspace from './StatisticsWorkspace'
-import NotificationsWorkspace from './NotificationsWorkspace'
+
+import {InstallPanel} from './InstallCenter'
+
+
+
 import {useNotifications} from './reporting'
 import {activities,authRequest,normalizePhone} from './auth'
 import type {Account,Activity,Session} from './auth'
+const FarmWorkspace=lazy(()=>import('./FarmWorkspace'))
+const WorkersWorkspace=lazy(()=>import('./WorkersWorkspace'))
+const DailyWorkspace=lazy(()=>import('./DailyWorkspace'))
+const InventoryWorkspace=lazy(()=>import('./InventoryWorkspace'))
+const HatchWorkspace=lazy(()=>import('./HatchWorkspace'))
+const FinanceWorkspace=lazy(()=>import('./FinanceWorkspace'))
+const DocumentSettings=lazy(()=>import('./DocumentSettings'))
+const ReportsWorkspace=lazy(()=>import('./ReportsWorkspace'))
+const StatisticsWorkspace=lazy(()=>import('./StatisticsWorkspace'))
+const NotificationsWorkspace=lazy(()=>import('./NotificationsWorkspace'))
+const SubscriptionPanel=lazy(()=>import('./CommercialWorkspace').then(m=>({default:m.SubscriptionPanel})))
 type Page='Accueil'|'Lots'|'Saisie'|'Vaccins'|'Ventes'|'Profil'|'Stocks'|'Plus'|'Couvoir'|'Rapports'|'Statistiques'|'Notifications'|'Paramètres'|'Abonnement'|'Équipe'|'Historique'
 const nav=[{name:'Accueil',Icon:House},{name:'Lots',Icon:Layers},{name:'Saisie',Icon:ClipboardList},{name:'Ventes',Icon:ShoppingCart},{name:'Plus',Icon:Menu}] as const
 export default function App(){return <DocumentProvider><Application/></DocumentProvider>}
@@ -66,14 +77,14 @@ function Application(){
   if(loading)return <LoadingScreen full dark={dark} label="Connexion au service…"/>
   if(worker&&user&&session)return <div className={'app '+(dark?'dark':'')+(preview.orientation?' document-preview-open':'')}>
     {preview.orientation&&<PreviewToolbar/>}<header className="hero workspace-hero"><div className="top"><div className="brand"><Bird size={32}/><div><strong>Aviculture</strong><small>Espace fermier</small></div></div><div className="tools"><button aria-label={dark?'Mode clair':'Mode sombre'} onClick={()=>setDark(!dark)}>{dark?<Sun/>:<Moon/>}</button></div></div><div className="workspace-heading"><h1>{page==='Profil'?'Profil':page==='Historique'?'Historique':'Ma journée'}</h1><div className="scope"><House size={16}/><span>{user.exploitation.name}</span></div></div></header>
-    <main>{error&&<p role="alert" className="error">{error}</p>}{user.exploitation.subscription&&!user.exploitation.subscription.can_write&&<p className="cycle-note">Abonnement expiré : consultation uniquement.</p>}{page==='Profil'?<article className="metric profile-panel"><UserRound size={30}/><h2>{user.name}</h2><span>{user.phone}</span><p>Fermier · {user.exploitation.name}</p><InstallPanel/><button className="primary" disabled={busy} onClick={()=>void signOut()}><LogOut size={18}/> Se déconnecter</button></article>:<DailyWorkspace key={user.exploitation.id+':'+(page==='Historique'?'history':'today')} workerName={user.name} historyMode={page==='Historique'} token={session.csrfToken} onLots={()=>setPage('Profil')} onBack={()=>setPage('Profil')} worker readOnly={user.exploitation.subscription?.can_write===false} activities={user.exploitation.activities}/>}</main>
+    <main><Suspense fallback={<LoadingScreen dark={dark} label="Chargement du module…"/>}>{error&&<p role="alert" className="error">{error}</p>}{user.exploitation.subscription&&!user.exploitation.subscription.can_write&&<p className="cycle-note">Abonnement expiré : consultation uniquement.</p>}{page==='Profil'?<article className="metric profile-panel"><UserRound size={30}/><h2>{user.name}</h2><span>{user.phone}</span><p>Fermier · {user.exploitation.name}</p><InstallPanel/><button className="primary" disabled={busy} onClick={()=>void signOut()}><LogOut size={18}/> Se déconnecter</button></article>:<DailyWorkspace key={user.exploitation.id+':'+(page==='Historique'?'history':'today')} workerName={user.name} historyMode={page==='Historique'} token={session.csrfToken} onLots={()=>setPage('Profil')} onBack={()=>setPage('Profil')} worker readOnly={user.exploitation.subscription?.can_write===false} activities={user.exploitation.activities}/>}</Suspense></main>
     <nav aria-label="Navigation fermier"><button className={page!=='Profil'&&page!=='Historique'?'active':''} onClick={()=>setPage('Saisie')}><House size={24}/><span>Aujourd’hui</span></button><button className={page==='Historique'?'active':''} onClick={()=>setPage('Historique')}><CalendarDays size={24}/><span>Historique</span></button><button className={page==='Profil'?'active':''} onClick={()=>setPage('Profil')}><UserRound size={24}/><span>Profil</span></button></nav></div>
   return <div className={'app '+(dark?'dark':'')+(user?'':' auth-app')+(preview.orientation?' document-preview-open':'')}>
     {preview.orientation&&<PreviewToolbar/>}
     <header className={user?"hero workspace-hero":"hero auth-hero"}><div className="top"><div className="brand">{user?.exploitation.document_settings?.logo?<img className="company-app-logo" src={user.exploitation.document_settings.logo} alt="Logo de l’exploitation"/>:<Bird size={40}/>}<div><strong>Aviculture</strong><small className="brand-country"><span className="mali-flag" aria-hidden="true"/> Mali</small></div></div><div className="tools">{user&&<button className="notification-bell" aria-label={alerts.data?`Notifications : ${alerts.data.count} alertes actives`:"Notifications"} onClick={()=>{setPage("Notifications");void alerts.refresh()}}><Bell/>{!!alerts.data?.count&&<span className="notification-count">{alerts.data.count>99?"99+":alerts.data.count}</span>}</button>}<button aria-label={dark?'Mode clair':'Mode sombre'} onClick={()=>setDark(!dark)}>{dark?<Sun/>:<Moon/>}</button></div></div>
       {user?<div className="workspace-heading"><h1>{page==='Accueil'?'Aujourd’hui':page==='Saisie'?'Saisie du jour':page}</h1><div className="scope" title={user.exploitation.name}><House size={16} aria-hidden="true"/><span>{user.exploitation.name}</span></div></div>:<div className="auth-story"><p>Votre élevage, en toute simplicité.</p><FarmIllustration/></div>}
     </header>
-    <main className={user?'':'auth-main'}>{!user&&<div className="auth-heading"><h1>{register?'Créer mon exploitation':'Connexion'}</h1></div>}
+    <main className={user?'':'auth-main'}><Suspense fallback={<LoadingScreen dark={dark} label="Chargement du module…"/>}>{!user&&<div className="auth-heading"><h1>{register?'Créer mon exploitation':'Connexion'}</h1></div>}
       {error&&<p role="alert" className="error">{error}</p>}
       {user?.exploitation.subscription&&!user.exploitation.subscription.can_write&&page!=='Abonnement'&&<div className="subscription-banner"><strong>Accès en lecture seule</strong><span>Vos données restent disponibles.</span><button className="small-action" onClick={()=>setPage('Abonnement')}>Voir mon abonnement <ArrowRight size={16}/></button></div>}
       {!session?<button className="primary" onClick={refresh}>Réessayer</button>:user?(page==='Équipe'?<WorkersWorkspace token={session.csrfToken} onBack={()=>setPage('Profil')}/>:page==='Abonnement'?<SubscriptionPanel user={user} onBack={()=>setPage('Profil')} onRefresh={refresh}/>:page==='Paramètres'?<DocumentSettings key={user.exploitation.id} user={user} token={session.csrfToken} onSaved={setSession} onBack={()=>setPage('Profil')}/>:page==='Notifications'?<NotificationsWorkspace data={alerts.data} error={alerts.error} loading={alerts.loading} onRefresh={alerts.refresh} onOpen={setPage} onBack={()=>setPage('Accueil')}/>:page==='Statistiques'?<StatisticsWorkspace key={user.exploitation.id} onBack={()=>setPage('Plus')}/>:page==='Rapports'?<ReportsWorkspace key={user.exploitation.id} farmName={user.exploitation.name} onBack={()=>setPage('Plus')}/>:page==='Ventes'?<FinanceWorkspace key={user.exploitation.id} token={session.csrfToken} farmName={user.exploitation.name} commerceOnly={user.exploitation.activities.length===1&&user.exploitation.activities.includes('poussins')}/>:page==='Plus'?<div className="more-menu">{([{name:'Stocks',Icon:Package},{name:'Vaccins',Icon:Syringe},{name:'Couvoir',Icon:Egg},{name:'Statistiques',Icon:ChartNoAxesCombined},{name:'Rapports',Icon:ClipboardList},{name:'Profil',Icon:UserRound}] as const).filter(x=>x.name!=='Couvoir'||user.exploitation.activities.includes('couvoir')).map(({name,Icon})=><button key={name} className="farm-card daily-history" onClick={()=>setPage(name)}><Icon size={24}/><div><strong>{name}</strong></div><ArrowRight size={18}/></button>)}</div>:page==='Couvoir'?<HatchWorkspace token={session.csrfToken} user={user} onBack={()=>setPage('Plus')} onLots={()=>setPage('Lots')}/>:page==='Stocks'||page==='Vaccins'?<InventoryWorkspace key={page} page={page} token={session.csrfToken} onBack={()=>setPage('Plus')}/>:page==='Saisie'?<DailyWorkspace key={user.exploitation.id} token={session.csrfToken} onLots={()=>setPage('Lots')} onBack={()=>setPage('Accueil')} readOnly={user.exploitation.subscription?.can_write===false} activities={user.exploitation.activities}/>:page==='Accueil'||page==='Lots'?<FarmWorkspace key={user.exploitation.id} user={user} page={page} token={session.csrfToken} onLots={()=>setPage('Lots')} onDaily={()=>setPage('Saisie')} onHealth={()=>setPage('Vaccins')} onStock={()=>setPage('Stocks')}/>:<Workspace user={user} page={page} signOut={signOut} busy={busy} onSettings={()=>setPage('Paramètres')} onSubscription={()=>setPage('Abonnement')} onWorkers={()=>setPage('Équipe')}/>):<>
@@ -88,7 +99,7 @@ function Application(){
       <a className="commercial-link" href="/">Découvrir Aviculture Mali</a>
       <InstallPanel compact/>
       </>}
-    </main>
+    </Suspense></main>
     {user&&<nav aria-label="Navigation principale">{nav.map(({name,Icon})=><button key={name} className={page===name||(name==='Plus'&&['Stocks','Vaccins','Profil','Couvoir','Rapports','Statistiques','Notifications','Paramètres','Abonnement','Équipe'].includes(page))?'active':''} aria-current={page===name?'page':undefined} onClick={()=>{setPage(name);setError('')}}><Icon size={24}/><span>{name}</span></button>)}</nav>}
   </div>
 }
