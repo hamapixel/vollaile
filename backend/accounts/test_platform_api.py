@@ -39,3 +39,17 @@ class PlatformApiTests(TestCase):
         self.assertEqual(c.post("/api/v1/platform/plans/update/","{}",content_type="application/json").status_code,403)
         p={"action":"deposit","plan":"annual","until":str(timezone.localdate()+timedelta(days=365)),"amount":5000,"method":"cash","reference":"A"}
         self.assertEqual(self.post(f"companies/{self.e.pk}/access",p).status_code,400)
+
+    def test_grant_is_not_a_deposit(self):
+        p={"action":"grant","plan":"monthly","until":str(timezone.localdate()+timedelta(days=30))}
+        self.assertEqual(self.post(f"companies/{self.e.pk}/access",p).status_code,200)
+        self.assertEqual(SubscriptionDeposit.objects.count(),0)
+        self.assertEqual(self.post(f"companies/{self.e.pk}/access",{"action":"suspend"}).status_code,200)
+        self.e.refresh_from_db()
+        self.assertTrue(self.e.suspended)
+    def test_admin_session_and_owner_login_denied(self):
+        self.owner.set_password("Secure!Owner457");self.owner.save()
+        self.client.logout()
+        self.assertEqual(self.post("login",{"username":self.owner.username,"password":"Secure!Owner457"}).status_code,401)
+        self.assertEqual(self.post("login",{"username":self.admin.username,"password":"Secure!Platform457"}).status_code,200)
+        self.assertEqual(self.client.get("/api/v1/platform/session/").json()["admin"],self.admin.username)

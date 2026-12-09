@@ -1,4 +1,5 @@
 import {useState} from 'react'
+import './payment.css'
 import {MessageCircle,Mail,Phone,Plus,Minus} from 'lucide-react'
 import {contact,email,phone,fmtMoney,usePlans} from './platform'
 export function SupportLinks(){return <div className="support-links"><a href={contact()} target="_blank" rel="noopener noreferrer"><MessageCircle size={18}/> WhatsApp · +223 {phone}</a><a href={'mailto:'+email}><Mail size={18}/> {email}</a><a href={'tel:+223'+phone}><Phone size={18}/> Appeler le support</a></div>}
