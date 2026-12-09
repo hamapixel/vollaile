@@ -2,8 +2,8 @@ import hashlib
 import json
 import re
 
-from django.contrib.auth import authenticate, get_user_model, login, logout
-from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth import authenticate, get_user_model, login, logout, update_session_auth_hash
+from .passwords import validate_client_password
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
@@ -118,7 +118,7 @@ def register(request):
         return failure("Mot de passe trop long.")
     candidate = User(username=phone, first_name=name.strip())
     try:
-        validate_password(password, candidate)
+        validate_client_password(password, candidate)
     except ValidationError as exc:
         return failure(" ".join(exc.messages))
     try:
@@ -166,3 +166,35 @@ def profile(request):
     if user is None:
         return failure("Connectez-vous pour continuer.", 401)
     return JsonResponse(user)
+
+
+@never_cache
+@require_POST
+@csrf_protect
+def change_password(request):
+    if not request.user.is_authenticated:
+        return failure("Connectez-vous pour continuer.", 401)
+    if request.user.is_superuser or not request.user.is_active or owner_data(request) is None:
+        return failure("Accès réservé aux comptes clients et fermiers.", 403)
+    if limited(request, "password-change", 10, str(request.user.pk)):
+        return failure("Trop de tentatives. Réessayez dans quelques minutes.", 429)
+    data = body(request) or {}
+    old, new = data.get("current_password"), data.get("new_password")
+    if not all(isinstance(p, str) and 0 < len(p) <= 128 for p in (old, new)):
+        return failure("Vérifiez les mots de passe.")
+    with transaction.atomic():
+        user = User.objects.select_for_update().get(pk=request.user.pk)
+        if not user.is_active or user.is_superuser:
+            return failure("Accès refusé.", 403)
+        if not user.check_password(old):
+            return failure("Mot de passe actuel incorrect.")
+        if old == new:
+            return failure("Choisissez un nouveau mot de passe différent.")
+        try:
+            validate_client_password(new, user)
+        except ValidationError as exc:
+            return failure(" ".join(exc.messages))
+        user.set_password(new)
+        user.save(update_fields=["password"])
+    update_session_auth_hash(request, user)
+    return JsonResponse(session_data(request))

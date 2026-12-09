@@ -1,5 +1,5 @@
 from django.contrib.auth import get_user_model
-from django.contrib.auth.password_validation import validate_password
+from .passwords import validate_client_password
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.http import JsonResponse
@@ -61,7 +61,7 @@ def create_worker(request):
             if e is None or not e.can_write:
                 return failure("Accès réservé au propriétaire avec abonnement valide.",403)
             farm,house=assignment(e,data.get("scope","all"))
-            validate_password(password,User(username=phone,first_name=name.strip()))
+            validate_client_password(password,User(username=phone,first_name=name.strip()))
             user=User.objects.create_user(username=phone,first_name=name.strip(),password=password)
             worker=FarmWorker.objects.create(user=user,exploitation=e,farm=farm,house=house)
             return JsonResponse(worker_data(worker),status=201)
@@ -106,7 +106,7 @@ def change_worker(request):
                 password=data.get("password")
                 if not isinstance(password,str) or len(password)>128:
                     return failure("Mot de passe invalide.")
-                validate_password(password,w.user)
+                validate_client_password(password,w.user)
                 w.user.set_password(password)
                 w.user.is_active=True
                 w.user.save(update_fields=["password","is_active"])

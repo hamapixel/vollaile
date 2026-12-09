@@ -13,4 +13,5 @@ urlpatterns = [
     path("login/", views.sign_in),
     path("logout/", views.sign_out),
     path("profile/", views.profile),
+    path("change-password/", views.change_password),
 ]

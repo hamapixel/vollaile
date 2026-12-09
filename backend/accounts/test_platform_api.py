@@ -19,9 +19,9 @@ class PlatformApiTests(TestCase):
         self.assertEqual(self.client.get("/api/v1/platform/overview/").status_code,403)
         self.assertEqual(self.post("plans/update",{"code":"monthly","price":1000}).status_code,403)
     def test_create_company(self):
-        r=self.post("companies/create",{"name":"Nouvelle ferme","owner":"Test","phone":"70000002","locality":"Bamako","password":"Secure!NewFarm457","activities":["chair"]})
+        r=self.post("companies/create",{"name":"Nouvelle ferme","owner":"Test","phone":"70000002","locality":"Bamako","password":"J7!mW3sR","activities":["chair"]})
         self.assertEqual(r.status_code,201)
-        self.assertTrue(Exploitation.objects.get(name="Nouvelle ferme").owner.check_password("Secure!NewFarm457"))
+        self.assertTrue(Exploitation.objects.get(name="Nouvelle ferme").owner.check_password("J7!mW3sR"))
     def test_price_public(self):
         self.assertEqual(self.post("plans/update",{"code":"monthly","price":5000}).status_code,200)
         self.client.logout()

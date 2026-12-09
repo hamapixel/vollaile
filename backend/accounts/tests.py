@@ -116,3 +116,42 @@ class AuthTests(TestCase):
         foreign=Farm.objects.create(exploitation=other,name="F2")
         self.assertEqual(self.post("workers/change",{"id":wid,"action":"assign","scope":f"farm:{foreign.pk}"},token=token).status_code,400)
         self.assertEqual(self.post("workers/change",{"id":wid,"action":"assign","scope":"all"},token=token).json()["scope"],"all")
+
+
+    def test_client_password_change_keeps_session_and_invalidates_old_password(self):
+        r = self.post("register", self.data)
+        token = r.json()["csrfToken"]
+        farm = Exploitation.objects.get()
+        farm.access_until = timezone.localdate() - timedelta(days=1)
+        farm.save(update_fields=["access_until"])
+        other = Client(enforce_csrf_checks=True)
+        csrf = other.get("/api/v1/auth/session/").json()["csrfToken"]
+        self.assertEqual(self.post("login", self.data, other, csrf).status_code, 200)
+        data = {"current_password": self.data["password"], "new_password": "R8!xQ2zV"}
+        self.assertEqual(self.post("change-password", {**data, "current_password": "wrong"}, token=token).status_code, 400)
+        self.assertEqual(self.post("change-password", {**data, "new_password": "12345678"}, token=token).status_code, 400)
+        self.assertEqual(self.post("change-password", {**data, "new_password": "Q7!xZ2a"}, token=token).status_code, 400)
+        self.assertEqual(self.client.post("/api/v1/auth/change-password/", json.dumps(data), content_type="application/json").status_code, 403)
+        self.assertEqual(self.post("change-password", data, token=token).status_code, 200)
+        self.assertEqual(self.client.get("/api/v1/auth/profile/").status_code, 200)
+        self.assertEqual(other.get("/api/v1/auth/profile/").status_code, 401)
+        farm.owner.refresh_from_db()
+        self.assertTrue(farm.owner.check_password(data["new_password"]))
+        self.assertFalse(farm.owner.check_password(self.data["password"]))
+        self.assertEqual(farm.subscription_plan, "trial")
+
+    def test_worker_can_change_own_password(self):
+        r = self.post("register", self.data)
+        token = r.json()["csrfToken"]
+        worker = {"name":"Fermier B","phone":"70012345","password":"J7!mW3sR"}
+        self.assertEqual(self.post("workers/create", worker, token=token).status_code, 201)
+        other = Client(enforce_csrf_checks=True)
+        csrf = other.get("/api/v1/auth/session/").json()["csrfToken"]
+        r = self.post("login", worker, other, csrf)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(self.post("change-password", {"current_password":worker["password"],"new_password":"U5!nQ8vT","user_id":Exploitation.objects.get().owner_id}, other, r.json()["csrfToken"]).status_code, 200)
+        self.assertTrue(Exploitation.objects.get().owner.check_password(self.data["password"]))
+        self.assertTrue(get_user_model().objects.get(username="+22370012345").check_password("U5!nQ8vT"))
+
+    def test_anonymous_password_change_denied(self):
+        self.assertEqual(self.post("change-password", {"current_password":"test","new_password":"R8!xQ2zV"}).status_code,401)
