@@ -76,7 +76,7 @@ def owner_data(request):
         "role": role,
         "name": request.user.first_name,
         "phone": request.user.username,
-        "exploitation": {"id": farm.pk, "name": farm.name, "locality": farm.locality, "activities": farm.activities, "document_settings": farm.document_settings if role=="owner" else {"logo":farm.document_settings.get("logo","")}, "subscription": {"plan":farm.subscription_plan,"status":farm.access_status,"until":farm.access_until.isoformat(),"can_write":farm.can_write}},
+        "exploitation": {"id": farm.pk, "name": farm.name, "locality": farm.locality, "activities": farm.activities, "document_settings": farm.document_settings, "subscription": {"plan":farm.subscription_plan,"status":farm.access_status,"until":farm.access_until.isoformat(),"can_write":farm.can_write}},
     }
 
 

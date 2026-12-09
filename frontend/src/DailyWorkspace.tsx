@@ -6,7 +6,7 @@ type DailyContext=Pick<Overview,'farms'|'houses'>&{lots:Omit<Flock,'purchase_cos
 import DailyReport from './DailyReport'
 import type {Item} from './inventory'
 import {displayQuantity} from './inventory'
-import {loadDay,loadDaySummary,kgToGrams,gramsToKg,eggCount} from './production'
+import {loadDay,loadDaySummary,kgToGrams,gramsToKg,eggCount,addDailyAmounts} from './production'
 import type {Day,DailyRecord,DaySummaryRow} from './production'
 const fmt=(n:number)=>new Intl.NumberFormat('fr-ML',{maximumFractionDigits:3}).format(n)
 type Fields={eggs:string;broken:string;feed:string;losses:string;weighed:string;weight:string;notes:string;feedItem:string}
@@ -28,6 +28,7 @@ export default function DailyWorkspace({token,onLots,onBack,worker=false,readOnl
  const [notice,setNotice]=useState('')
  const [reload,setReload]=useState(0)
  const [reportMode,setReportMode]=useState(false)
+ const [completing,setCompleting]=useState(false)
  const [monitor,setMonitor]=useState(true)
  const [summary,setSummary]=useState<DaySummaryRow[]|null>(null)
  const [summaryError,setSummaryError]=useState('')
@@ -44,7 +45,7 @@ export default function DailyWorkspace({token,onLots,onBack,worker=false,readOnl
  useEffect(()=>{
    if(!lotId||monitor)return
    const controller=new AbortController()
-   setLoading(true);setRecord(null);setFields(null);setError('');setNotice('')
+   setLoading(true);setRecord(null);setFields(null);setCompleting(false);setError('');setNotice('')
    loadDay(Number(lotId),day,controller.signal).then(d=>{if(!controller.signal.aborted){setRecord(d.record);setFields(fromRecord(d.record));setHistory(d.history)}}).catch(e=>{if(!controller.signal.aborted)setError(e.message)}).finally(()=>{if(!controller.signal.aborted)setLoading(false)})
    return()=>controller.abort()
  },[lotId,day,reload,monitor])
@@ -57,10 +58,13 @@ export default function DailyWorkspace({token,onLots,onBack,worker=false,readOnl
    if(ints.some(v=>!/^\d+$/.test(v)||!Number.isSafeInteger(Number(v)))||feed===null||weight===null){setError('Vérifiez les quantités saisies.');return}
    if(Number(fields.broken)>Number(fields.eggs)){setError('Les œufs cassés dépassent la récolte.');return}
    if(Number(fields.losses)>record.start_count){setError('Les pertes dépassent l’effectif disponible.');return}
+   if(completing&&!Number(fields.eggs)&&!Number(fields.broken)&&!feed&&!Number(fields.losses)){setError('Renseignez au moins une quantité supplémentaire.');return}
    setBusy(true)
    try{
-     const r=await flockRequest<Day>('daily/save',{lot_id:lot.id,day,version:record.version,eggs:Number(fields.eggs),broken:Number(fields.broken),feed_grams:feed,feed_item_id:Number(fields.feedItem),losses:Number(fields.losses),weighed_count:Number(fields.weighed),weighed_grams:weight,notes:fields.notes},token)
-     setRecord(r);setFields(fromRecord(r));setHistory(old=>[r,...old.filter(h=>h.day!==r.day)].sort((a,b)=>b.day.localeCompare(a.day)).slice(0,14));setNotice('Journée enregistrée avec succès.');setReportMode(true)
+     const amounts={eggs:Number(fields.eggs),broken:Number(fields.broken),feed_grams:feed,losses:Number(fields.losses)}
+     const totals=completing?addDailyAmounts(record,amounts):amounts
+     const r=await flockRequest<Day>('daily/save',{lot_id:lot.id,day,version:record.version,...totals,feed_item_id:Number(fields.feedItem),weighed_count:Number(fields.weighed),weighed_grams:weight,notes:fields.notes},token)
+     setRecord(r);setFields(fromRecord(r));setCompleting(false);setHistory(old=>[r,...old.filter(h=>h.day!==r.day)].sort((a,b)=>b.day.localeCompare(a.day)).slice(0,14));setNotice('Journée enregistrée avec succès.');setReportMode(true)
      try{const refreshed=await flockRequest<{feed_items:Item[]}>('daily/context');setFeedItems(refreshed.feed_items)}catch{/* saved record remains valid; refresh on next visit */}
    }catch(e){setError(e instanceof Error?e.message:'Enregistrement impossible.')}finally{setBusy(false)}
  }
@@ -95,18 +99,18 @@ export default function DailyWorkspace({token,onLots,onBack,worker=false,readOnl
  {error&&<><p role="alert" className="error">{error}</p><button className="small-action" disabled={busy} onClick={()=>setReload(n=>n+1)}>Recharger la journée</button></>}
  {notice&&<p role="status" className="success">{notice}</p>}
  {lot?.kind==='chair'&&<p className="cycle-note">{cycleStatus(lot)} (aujourd’hui). Contrôlez le poids avant la vente.</p>}
- {loading?<p role="status">Chargement de la journée…</p>:record&&fields&&lot&&(reportMode&&record.version>0?<DailyReport record={record} lot={lot} overview={overview} feedName={feedItems.find(i=>i.id===record.feed_item_id)?.name} readOnly={readOnly} onEdit={()=>{setFields(fromRecord(record));setReportMode(false)}}/>:<form onSubmit={e=>{e.preventDefault();void save()}}>
- <div className="daily-meta"><span>{fmt(record.start_count)} volailles en début de journée</span><span>{record.version?'Déjà saisie':'Nouvelle saisie'}</span></div>
+ {loading?<p role="status">Chargement de la journée…</p>:record&&fields&&lot&&(reportMode&&record.version>0?<DailyReport record={record} lot={lot} overview={overview} feedName={feedItems.find(i=>i.id===record.feed_item_id)?.name} readOnly={readOnly} onEdit={()=>{setCompleting(false);setFields(fromRecord(record));setReportMode(false)}} onComplete={()=>{setCompleting(true);setFields({...fromRecord(record),eggs:'0',broken:'0',feed:'0',losses:'0'});setError('');setReportMode(false)}}/>:<form onSubmit={e=>{e.preventDefault();void save()}}>
+ {completing&&<div className="cycle-note"><strong>Compléter la journée</strong><br/>Déjà enregistré : {lot.kind==='pondeuses'?fmt(record.eggs)+' œufs · ':''}{fmt(record.feed_grams/1000)} kg · {fmt(record.losses)} pertes.<br/>Saisissez seulement les quantités supplémentaires.</div>}<div className="daily-meta"><span>{fmt(record.start_count)} volailles en début de journée</span><span>{record.version?'Déjà saisie':'Nouvelle saisie'}</span></div>
  <fieldset className="daily-fields" disabled={busy||readOnly}>
- {lot.kind==='pondeuses'&&<><Counter label="Œufs récoltés" Icon={Egg} value={fields.eggs} onChange={v=>change('eggs',v)}/><Counter label="Dont cassés" Icon={Egg} value={fields.broken} onChange={v=>change('broken',v)}/></>}
- <Counter label="Aliment (kg)" Icon={Wheat} value={fields.feed} onChange={v=>change('feed',v)} decimal/>
- <label className="stock-feed-select">Aliment utilisé<select value={fields.feedItem} onChange={e=>change('feedItem',e.target.value)}><option value="0">Hors stock / non affecté</option>{feedItems.map(i=><option key={i.id} value={i.id}>{i.name} · {displayQuantity(i.balance,i.category)}</option>)}</select><small>{fields.feedItem==='0'?'Aucun mouvement de stock pour cette saisie.':'Le stock sera ajusté automatiquement.'}</small></label>
+ {lot.kind==='pondeuses'&&<><Counter label={completing?"Œufs supplémentaires":"Œufs récoltés"} Icon={Egg} value={fields.eggs} onChange={v=>change('eggs',v)}/><Counter label="Dont cassés" Icon={Egg} value={fields.broken} onChange={v=>change('broken',v)}/></>}
+ <Counter label={completing?"Aliment supplémentaire (kg)":"Aliment (kg)"} Icon={Wheat} value={fields.feed} onChange={v=>change('feed',v)} decimal/>
+ <label className="stock-feed-select">Aliment utilisé<select disabled={completing&&record.feed_grams>0} value={fields.feedItem} onChange={e=>change('feedItem',e.target.value)}><option value="0">Hors stock / non affecté</option>{feedItems.map(i=><option key={i.id} value={i.id}>{i.name} · {displayQuantity(i.balance,i.category)}</option>)}</select><small>{fields.feedItem==='0'?'Aucun mouvement de stock pour cette saisie.':'Le stock sera ajusté automatiquement.'}</small></label>
  <div className="cycle-note">Volailles vendues ce jour : <strong>{fmt(record.sold_count)}</strong> · saisies depuis Ventes.</div>
- <Counter label="Mortalité" Icon={Activity} value={fields.losses} onChange={v=>change('losses',v)}/>
- <details className="optional-fields" open={lot.kind==='chair'?true:undefined}><summary><Scale size={17}/> Pesée et observations</summary><Counter label="Volailles pesées" Icon={Scale} value={fields.weighed} onChange={v=>change('weighed',v)}/><Counter label="Poids total (kg)" Icon={Scale} value={fields.weight} onChange={v=>change('weight',v)} decimal/><label>Observations<textarea maxLength={500} rows={3} value={fields.notes} onChange={e=>change('notes',e.target.value)}/></label></details>
+ <Counter label={completing?"Pertes supplémentaires":"Mortalité"} Icon={Activity} value={fields.losses} onChange={v=>change('losses',v)}/>
+ {!completing&&<details className="optional-fields" open={lot.kind==='chair'?true:undefined}><summary><Scale size={17}/> Pesée et observations</summary><Counter label="Volailles pesées" Icon={Scale} value={fields.weighed} onChange={v=>change('weighed',v)}/><Counter label="Poids total (kg)" Icon={Scale} value={fields.weight} onChange={v=>change('weight',v)} decimal/><label>Observations<textarea maxLength={500} rows={3} value={fields.notes} onChange={e=>change('notes',e.target.value)}/></label></details>}
  </fieldset>
- <div className="daily-preview"><div><small>Effectif fin de journée</small><strong>{fmt(Math.max(0,record.start_count-record.sold_count-(Number(fields.losses)||0)))}</strong></div>{lot.kind==='pondeuses'&&<div><small>Œufs commercialisables</small><strong>{fmt(eggCount(Number(fields.eggs)||0,Number(fields.broken)||0))}</strong></div>}</div>
- <div className="daily-save-bar"><button type="submit" className="primary" disabled={busy||readOnly}><Save size={20}/>{busy?'Enregistrement…':record.version?'Mettre à jour la journée':'Enregistrer la journée'}</button></div>
+ <div className="daily-preview"><div><small>Effectif fin de journée</small><strong>{fmt(Math.max(0,record.start_count-record.sold_count-(completing?record.losses:0)-(Number(fields.losses)||0)))}</strong></div>{lot.kind==='pondeuses'&&<div><small>Œufs commercialisables</small><strong>{fmt(eggCount((completing?record.eggs:0)+(Number(fields.eggs)||0),(completing?record.broken:0)+(Number(fields.broken)||0)))}</strong></div>}</div>
+ <div className="daily-save-bar"><button type="submit" className="primary" disabled={busy||readOnly}><Save size={20}/>{busy?'Enregistrement…':completing?'Ajouter à la journée':record.version?'Mettre à jour la journée':'Enregistrer la journée'}</button></div>
  </form>)}
  {history.length>0&&<><h2>Dernières saisies</h2>{history.map(h=><button disabled={busy} className="farm-card daily-history" key={h.day} onClick={()=>{setReportMode(true);if(h.day!==day){setRecord(null);setFields(null);setDay(h.day)}}}><CalendarDays size={22}/><div><strong>{h.day.split('-').reverse().join('/')}</strong><small>{fmt(h.feed_grams/1000)} kg · {h.losses} perte(s){lot?.kind==='pondeuses'?' · '+h.saleable_eggs+' œufs commercialisables':''}</small></div><span>Détails</span></button>)}</>}
  </section>

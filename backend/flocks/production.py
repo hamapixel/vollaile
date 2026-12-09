@@ -55,6 +55,7 @@ def day_data(lot, day):
         "weighed_count": 0, "weighed_grams": 0, "notes": "", "feed_item_id": None, "saleable_eggs": 0, "average_weight_grams": None}
     last = record.revisions.select_related("actor").order_by("-version").first() if record else None
     data["author"] = (last.actor.first_name or last.actor.username) if last and last.actor else None
+    data["updated_at"] = last.created_at.isoformat() if last else None
     data["start_count"] = start
     data["sold_count"] = sold_birds(lot, day=day)
     data["end_count"] = start - data["losses"] - data["sold_count"]
