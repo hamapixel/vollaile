@@ -5,7 +5,7 @@ import type {Flock,Overview} from './flocks'
 import {kinds} from './flocks'
 const fmt=(n:number)=>new Intl.NumberFormat('fr-ML',{maximumFractionDigits:3}).format(n)
 const dateLabel=(s:string)=>s.split('-').reverse().join('/')
-export default function DailyReport({record:r,lot,overview,feedName,onEdit,readOnly=false}:{record:Day;lot:Flock;overview:Overview;feedName?:string;onEdit:()=>void;readOnly?:boolean}){
+export default function DailyReport({record:r,lot,overview,feedName,onEdit,readOnly=false}:{record:Day;lot:Omit<Flock,'purchase_cost'|'origin'>;overview:Pick<Overview,'farms'|'houses'>;feedName?:string;onEdit:()=>void;readOnly?:boolean}){
  const documentPreview=useDocumentPreview()
  const house=overview.houses.find(h=>h.id===lot.house_id)
  const farm=overview.farms.find(f=>f.id===house?.farm_id)

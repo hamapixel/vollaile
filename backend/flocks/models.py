@@ -1,4 +1,5 @@
 from django.db import models
+from django.conf import settings
 from django.utils import timezone
 from accounts.models import Exploitation
 
@@ -81,7 +82,7 @@ class DailyRevision(models.Model):
     record = models.ForeignKey(DailyRecord, on_delete=models.PROTECT, related_name="revisions")
     version = models.PositiveIntegerField()
     snapshot = models.JSONField()
-    actor = models.ForeignKey("auth.User", null=True, blank=True, on_delete=models.PROTECT, related_name="aviculture_daily_revisions")
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="aviculture_daily_revisions")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

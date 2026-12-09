@@ -129,9 +129,12 @@ def create_house(data, exploitation):
 
 @mutation
 def create_flock(data, exploitation):
-    house_id = integer(data,"house_id",1,2**63-1)
-    house = House.objects.select_for_update().filter(pk=house_id, farm__exploitation=exploitation).first()
-    if house is None:
+    house_id = integer(data,"house_id",0,2**63-1)
+    commerce_only = set(exploitation.activities)=={"poussins"}
+    if not house_id and not commerce_only:
+        return failure("Choisissez un poulailler.")
+    house = House.objects.select_for_update().filter(pk=house_id, farm__exploitation=exploitation).first() if house_id else None
+    if house_id and house is None:
         return failure("Poulailler introuvable.", 404)
     kind = string(data,"kind",16,True)
     allowed = set(exploitation.activities)
@@ -146,12 +149,23 @@ def create_flock(data, exploitation):
     if arrival > timezone.localdate():
         return failure("La date d’arrivée ne peut pas être future.")
     quantity = integer(data,"initial_count",1,1000000)
+    strain=string(data,"strain",100,commerce_only)
+    arrival_age=integer(data,"arrival_age",0,3650,0)
+    origin=string(data,"origin",120)
+    purchase_cost=integer(data,"purchase_cost",0,10**12,0)
+    sale_age=sale_target(data,kind)
+    if house is None:
+        # Internal stock location, not a recommended physical housing capacity.
+        if House.objects.filter(farm__exploitation=exploitation).exists():
+            return failure("Choisissez votre espace de réception existant.")
+        reception,_=Farm.objects.get_or_create(exploitation=exploitation,name="Commerce de poussins")
+        house,_=House.objects.get_or_create(farm=reception,name="Espace de réception",defaults={"capacity":1000000})
     occupied = house.flocks.aggregate(total=Sum("living_count"))["total"] or 0
     if quantity > house.capacity - occupied:
-        return failure("Capacité du poulailler insuffisante.", 409)
-    lot = Flock.objects.create(house=house,kind=kind,strain=string(data,"strain",100),arrival_date=arrival,
-        arrival_age=integer(data,"arrival_age",0,3650,0), initial_count=quantity,living_count=quantity,
-        origin=string(data,"origin",120),purchase_cost=integer(data,"purchase_cost",0,10**12,0), sale_age=sale_target(data,kind))
+        return failure("Capacité disponible insuffisante.", 409)
+    lot = Flock.objects.create(house=house,kind=kind,strain=strain,arrival_date=arrival,
+        arrival_age=arrival_age, initial_count=quantity,living_count=quantity,
+        origin=origin,purchase_cost=purchase_cost, sale_age=sale_age)
     return JsonResponse(flock_data(lot), status=201)
 
 

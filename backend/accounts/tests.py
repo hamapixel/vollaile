@@ -66,3 +66,21 @@ class AuthTests(TestCase):
         for _ in range(10):
             self.assertEqual(self.post("login", {"phone": self.data["phone"], "password": "wrong"}).status_code, 401)
         self.assertEqual(self.post("login", self.data).status_code, 429)
+
+    def test_worker_account_lifecycle(self):
+        response=self.post("register",self.data)
+        token=response.json()["csrfToken"]
+        worker={"name":"Fermier A","phone":"70012345","password":"Suivi!Bamako4827"}
+        r=self.post("workers/create",worker,token=token)
+        self.assertEqual(r.status_code,201)
+        wid=r.json()["id"]
+        other=Client(enforce_csrf_checks=True)
+        csrf=other.get("/api/v1/auth/session/").json()["csrfToken"]
+        login=self.post("login",{"phone":worker["phone"],"password":worker["password"]},other,csrf)
+        self.assertEqual(login.status_code,200)
+        self.assertEqual(login.json()["user"]["role"],"worker")
+        self.assertEqual(other.get("/api/v1/auth/workers/").status_code,403)
+        self.assertEqual(self.post("workers/change",{"id":wid,"action":"disable"},token=token).status_code,200)
+        self.assertIsNone(other.get("/api/v1/auth/session/").json()["user"])
+        self.assertEqual(self.post("workers/change",{"id":wid,"action":"reset","password":"Nouveau!Suivi9342"},token=token).status_code,200)
+        self.assertIsNone(other.get("/api/v1/auth/session/").json()["user"])

@@ -1,7 +1,8 @@
 import {useEffect,useState} from 'react'
 import {Egg,Wheat,Activity,Scale,Minus,Plus,Save,CalendarDays,ArrowLeft,FileText,ChevronLeft,ChevronRight,CheckCircle2} from 'lucide-react'
 import {flockRequest,kinds,today,cycleStatus} from './flocks'
-import type {Overview} from './flocks'
+import type {Overview,Flock} from './flocks'
+type DailyContext=Pick<Overview,'farms'|'houses'>&{lots:Omit<Flock,'purchase_cost'|'origin'>[];feed_items:Item[]}
 import DailyReport from './DailyReport'
 import type {Item} from './inventory'
 import {displayQuantity} from './inventory'
@@ -15,7 +16,7 @@ function Counter({label,value,onChange,decimal=false,Icon}:{label:string;value:s
 }
 export default function DailyWorkspace({token,onLots,onBack,worker=false,readOnly=false}:{token:string;onLots:()=>void;onBack:()=>void;worker?:boolean;readOnly?:boolean}){
  const [feedItems,setFeedItems]=useState<Item[]>([])
- const [overview,setOverview]=useState<Overview|null>(null)
+ const [overview,setOverview]=useState<DailyContext|null>(null)
  const [lotId,setLotId]=useState('')
  const [day,setDay]=useState(today)
  const [record,setRecord]=useState<Day|null>(null)
@@ -39,7 +40,7 @@ export default function DailyWorkspace({token,onLots,onBack,worker=false,readOnl
  function shiftDay(delta:number){const date=new Date(summaryDay+'T00:00:00Z');date.setUTCDate(date.getUTCDate()+delta);const next=date.toISOString().slice(0,10);if(next<=today())setSummaryDay(next)}
  function openDay(r:DaySummaryRow){setRecord(null);setFields(null);setHistory([]);setLotId(String(r.lot_id));setDay(summaryDay);setReportMode(r.version>0);setMonitor(false)}
  const lot=overview?.lots.find(l=>String(l.id)===lotId)
- useEffect(()=>{let active=true;flockRequest<Overview & {feed_items:Item[]}>('daily/context').then(d=>{if(active){setFeedItems(d.feed_items);setOverview(d);setLotId(String(d.lots[0]?.id??''));setLoading(false)}}).catch(e=>{if(active){setError(e.message);setLoading(false)}});return()=>{active=false}},[])
+ useEffect(()=>{let active=true;flockRequest<DailyContext>('daily/context').then(d=>{if(active){setFeedItems(d.feed_items);setOverview(d);setLotId(old=>old||String(d.lots[0]?.id??''));setLoading(false)}}).catch(e=>{if(active){setError(e.message);setLoading(false)}});return()=>{active=false}},[summaryReload])
  useEffect(()=>{
    if(!lotId||monitor)return
    const controller=new AbortController()
@@ -77,7 +78,7 @@ export default function DailyWorkspace({token,onLots,onBack,worker=false,readOnl
  }
  return <section className="daily-workspace">
  <div className="daily-toolbar"><button className="small-action" onClick={()=>{setSummaryDay(day);setMonitor(true)}} disabled={busy}><ArrowLeft size={18}/> Suivi par journée</button>{record&&record.version>0&&record.day===day&&!reportMode&&!loading&&<button className="small-action" onClick={()=>setReportMode(true)} disabled={busy}><FileText size={18}/> Voir le rapport</button>}</div>
- <div className="auth-form farm-form daily-selector report-controls"><label>Lot<select value={lotId} disabled={busy} onChange={e=>{const l=overview.lots.find(v=>String(v.id)===e.target.value);setRecord(null);setFields(null);setHistory([]);setLotId(e.target.value);if(l&&day<l.arrival_date)setDay(l.arrival_date)}}>{overview.lots.map(l=><option key={l.id} value={l.id}>{l.reference}</option>)}</select></label><label>Date<input type="date" value={day} min={lot?.arrival_date} max={today()} disabled={busy} onChange={e=>{if(e.target.value){setRecord(null);setFields(null);setDay(e.target.value)}}}/></label></div>
+ <div className="auth-form farm-form daily-selector report-controls"><label>Lot<select value={lotId} disabled={busy} onChange={e=>{const l=overview.lots.find(v=>String(v.id)===e.target.value);setRecord(null);setFields(null);setHistory([]);setReportMode(true);setLotId(e.target.value);if(l&&day<l.arrival_date)setDay(l.arrival_date)}}>{overview.lots.map(l=><option key={l.id} value={l.id}>{l.reference}</option>)}</select></label><label>Date<input type="date" value={day} min={lot?.arrival_date} max={today()} disabled={busy} onChange={e=>{if(e.target.value){setRecord(null);setFields(null);setReportMode(true);setDay(e.target.value)}}}/></label></div>
  {lot&&<p className="daily-lot-label">{kinds.find(k=>k.id===lot.kind)?.label}{lot.strain?" · "+lot.strain:""} · {lot.arrival_age+Math.max(0,Math.round((Date.parse(day)-Date.parse(lot.arrival_date))/86400000))} j à cette date</p>}
  {error&&<><p role="alert" className="error">{error}</p><button className="small-action" disabled={busy} onClick={()=>setReload(n=>n+1)}>Recharger la journée</button></>}
  {notice&&<p role="status" className="success">{notice}</p>}

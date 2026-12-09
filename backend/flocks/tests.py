@@ -103,3 +103,19 @@ class FlockTests(TestCase):
     def test_sale_age_validation(self):
         self.assertEqual(self.post("lots",{**self.lot,"sale_age":45}).status_code,400)
         self.assertEqual(self.post("lots",{**self.lot,"kind":"chair","sale_age":0}).status_code,400)
+
+    def test_chick_only_direct_reception(self):
+        u=get_user_model().objects.create_user(username="merchant")
+        e=Exploitation.objects.create(owner=u,name="Commerce",activities=["poussins"])
+        self.client.force_login(u)
+        payload={**self.lot,"house_id":0,"kind":"poussins","strain":"Sasso","initial_count":250}
+        self.assertEqual(self.post("lots",{**payload,"strain":""}).status_code,400)
+        self.assertFalse(e.farms.exists())
+        response=self.post("lots",payload)
+        self.assertEqual(response.status_code,201)
+        self.assertEqual(response.json()["living_count"],250)
+        h=House.objects.get(farm__exploitation=e)
+        self.assertEqual(self.post("lots",{**payload,"house_id":h.pk,"strain":"Cobb 500"}).status_code,201)
+        self.assertEqual(House.objects.filter(farm__exploitation=e).count(),1)
+    def test_direct_reception_restricted_to_merchants(self):
+        self.assertEqual(self.post("lots",{**self.lot,"house_id":0}).status_code,400)

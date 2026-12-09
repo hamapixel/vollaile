@@ -9,10 +9,10 @@ import type {Finance,Sale,Product,Unit,Method,Expense} from './finance'
 type Tab='sales'|'chicks'|'debts'|'expenses'|'summary'
 type Form='sale'|'payment'|'expense'
 const dateLabel=(s:string)=>s.split('-').reverse().join('/')
-export default function FinanceWorkspace({token,farmName}:{token:string;farmName:string}){
+export default function FinanceWorkspace({token,farmName,commerceOnly=false}:{token:string;farmName:string;commerceOnly?:boolean}){
  const documentPreview=useDocumentPreview()
  const [data,setData]=useState<Finance|null>(null)
- const [tab,setTab]=useState<Tab>('sales')
+ const [tab,setTab]=useState<Tab>(commerceOnly?'chicks':'sales')
  const [form,setForm]=useState<Form|null>(null)
  const [selected,setSelected]=useState<Sale|null>(null)
  const [selectedExpense,setSelectedExpense]=useState<Expense|null>(null)
