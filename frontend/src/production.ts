@@ -19,7 +19,7 @@ export async function loadDay(lot:number,day:string,signal?:AbortSignal):Promise
   return json as DayResponse
 }
 
-export type DaySummaryRow=Day & {lot_id:number;reference:string;kind:import('./flocks').Kind;strain:string;farm:string;house:string}
+export type DaySummaryRow=Day & {lot_id:number;reference:string;name?:string;kind:import('./flocks').Kind;strain:string;farm:string;house:string}
 export async function loadDaySummary(day:string,signal?:AbortSignal):Promise<{day:string;rows:DaySummaryRow[]}>{const r=await fetch('/api/v1/flocks/daily/summary/?'+new URLSearchParams({day}),{credentials:'same-origin',cache:'no-store',signal});const j=await r.json().catch(()=>({detail:'Service indisponible.'}));if(!r.ok)throw Error(j.detail??'Chargement impossible.');return j}
 
 export function addDailyAmounts(base:Pick<DailyValues,'eggs'|'broken'|'losses'|'feed_grams'>,extra:Pick<DailyValues,'eggs'|'broken'|'losses'|'feed_grams'>){

@@ -201,5 +201,5 @@ def daily_summary(request,exploitation):
         r.update(author=(record.author_name or record.author_login) if record else None,
                  start_count=start,sold_count=sold,end_count=start-r["losses"]-sold,
                  laying_rate=round(r["eggs"]/start*100,2) if start and lot.kind=="pondeuses" else None)
-        rows.append({"lot_id":lot.pk,"reference":lot.reference,"kind":lot.kind,"strain":lot.strain,"farm":lot.house.farm.name,"house":lot.house.name,**r})
+        rows.append({"lot_id":lot.pk,"reference":lot.reference,"name":lot.name,"kind":lot.kind,"strain":lot.strain,"farm":lot.house.farm.name,"house":lot.house.name,**r})
     return JsonResponse({"day":day.isoformat(),"rows":rows})

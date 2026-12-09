@@ -94,7 +94,7 @@ def finance_overview(request,e):
     outstanding=sales.annotate(extra_paid=Coalesce(Sum("payments__amount"),0,output_field=BigIntegerField())).filter(total__gt=F("initial_paid")+F("extra_paid"))
     shown=sales.filter(Q(pk__in=recent_ids)|Q(pk__in=outstanding.values("pk")))
     return JsonResponse({"sales":[sale_data(s) for s in shown],"expenses":[expense_data(x) for x in expenses[:100]],
-        "lots":[{"id":l.pk,"reference":l.reference,"kind":l.kind,"strain":l.strain,"initial_count":l.initial_count,"purchase_cost":l.purchase_cost,"sold_count":sold_birds(l),"losses":total(l.daily_records,"losses"),"living_count":l.living_count,"eggs_available":egg_balance(l),"revenue":total(l.sales,"total"),"recorded_expenses":total(l.expenses,"amount")} for l in lots],
+        "lots":[{"id":l.pk,"reference":l.reference,"name":l.name,"kind":l.kind,"strain":l.strain,"initial_count":l.initial_count,"purchase_cost":l.purchase_cost,"sold_count":sold_birds(l),"losses":total(l.daily_records,"losses"),"living_count":l.living_count,"eggs_available":egg_balance(l),"revenue":total(l.sales,"total"),"recorded_expenses":total(l.expenses,"amount")} for l in lots],
         "today":{"revenue":total(period,"total"),"received":received,"expenses":total(expenses.filter(day=today),"amount")},
         "totals":{"revenue":total(sales,"total"),"received":all_received,"expenses":total(expenses,"amount"),"due":total(sales,"total")-all_received}})
 

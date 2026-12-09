@@ -29,6 +29,7 @@ class House(models.Model):
 
 class Flock(models.Model):
     house = models.ForeignKey(House, on_delete=models.PROTECT, related_name="flocks")
+    name = models.CharField(max_length=100, blank=True, default="")
     kind = models.CharField(max_length=16, choices=KINDS)
     strain = models.CharField(max_length=100, blank=True)
     arrival_date = models.DateField()

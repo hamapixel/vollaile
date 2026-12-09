@@ -14,7 +14,7 @@ export default function DailyReport({record:r,lot,overview,feedName,onEdit,onCom
  const production=[['Œufs récoltés',fmt(r.eggs)],['Œufs cassés',fmt(r.broken)],['Œufs commercialisables',fmt(r.saleable_eggs)],['Taux de ponte',r.laying_rate===null?'—':fmt(r.laying_rate)+' %']]
  function lines(values:string[][]){return <dl className="report-lines">{values.map(([name,value])=><div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>}
  return <article className="daily-report compact-document"><DocumentHeader/>
- <div className="report-heading"><div className="report-symbol"><FileText size={24}/></div><div><h2>Rapport journalier</h2><p>{dateLabel(r.day)} · {lot.reference}</p></div><span className="report-status">Enregistré</span></div>
+ <div className="report-heading"><div className="report-symbol"><FileText size={24}/></div><div><h2>Rapport journalier</h2><p>{dateLabel(r.day)} · {lot.reference}{lot.name?' · '+lot.name:''}</p></div><span className="report-status">Enregistré</span></div>
  <dl className="report-identity"><div><dt>Ferme</dt><dd>{farm?.name??'—'}</dd></div><div><dt>Poulailler</dt><dd>{house?.name??'—'}</dd></div><div><dt>Type de lot</dt><dd>{kinds.find(k=>k.id===lot.kind)?.label}</dd></div><div><dt>Souche</dt><dd>{lot.strain||'Non renseignée'}</dd></div></dl>
  <section className="report-section"><h3><Bird size={20}/> Effectifs et mortalité</h3>{lines(rows)}</section>
  {lot.kind==='pondeuses'&&<section className="report-section"><h3><Egg size={20}/> Production d’œufs</h3>{lines(production)}{(r.laying_rate??0)>100&&<p className="report-note report-warning">Taux supérieur à 100 % : vérifiez la récolte et la date de saisie.</p>}</section>}

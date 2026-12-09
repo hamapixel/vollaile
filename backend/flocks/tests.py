@@ -119,3 +119,27 @@ class FlockTests(TestCase):
         self.assertEqual(House.objects.filter(farm__exploitation=e).count(),1)
     def test_direct_reception_restricted_to_merchants(self):
         self.assertEqual(self.post("lots",{**self.lot,"house_id":0}).status_code,400)
+
+    def test_custom_lot_name_preserves_identity(self):
+        r=self.post("lots",{**self.lot,"name":"Bande décembre"})
+        self.assertEqual(r.status_code,201)
+        pk=r.json()["id"]
+        reference=r.json()["reference"]
+        self.assertEqual(r.json()["name"],"Bande décembre")
+        r=self.post("lots/rename",{"lot_id":pk,"name":"  Pondeuses A  "})
+        self.assertEqual(r.status_code,200)
+        self.assertEqual(r.json()["name"],"Pondeuses A")
+        self.assertEqual(r.json()["reference"],reference)
+        self.assertEqual(r.json()["living_count"],60)
+        self.assertEqual(self.post("lots/rename",{"lot_id":pk,"name":"x"*101}).status_code,400)
+        self.assertEqual(self.client.get("/api/v1/flocks/overview/").json()["lots"][0]["name"],"Pondeuses A")
+        self.assertEqual(self.post("lots/rename",{"lot_id":pk,"name":""}).json()["name"],"")
+    def test_rename_lot_owner_only(self):
+        from accounts.models import FarmWorker
+        pk=self.post("lots",self.lot).json()["id"]
+        self.client.force_login(self.other)
+        self.assertEqual(self.post("lots/rename",{"lot_id":pk,"name":"X"}).status_code,404)
+        worker=get_user_model().objects.create_user(username="rename-worker")
+        FarmWorker.objects.create(user=worker,exploitation=self.exploitation)
+        self.client.force_login(worker)
+        self.assertEqual(self.post("lots/rename",{"lot_id":pk,"name":"X"}).status_code,403)

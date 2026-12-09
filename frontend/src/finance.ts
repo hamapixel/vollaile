@@ -5,7 +5,7 @@ export const methods=[{id:'cash',label:'Espèces'},{id:'orange',label:'Orange Mo
 export const expenseCategories=[{id:'feed',label:'Alimentation'},{id:'health',label:'Santé'},{id:'transport',label:'Transport'},{id:'salary',label:'Salaires'},{id:'equipment',label:'Équipement'},{id:'birds',label:'Achat de volailles'},{id:'other',label:'Autres'}] as const
 export type Sale={id:number;reference:string;lot_id:number;lot_reference:string;strain?:string;day:string;product:Product;unit:Unit;quantity:number;pack_size:number;weight_grams:number;unit_price:number;total:number;customer:string;phone:string;initial_paid:number;initial_method:string;paid:number;due:number;payments:{id:number;day:string;amount:number;method:Method}[]}
 export type Expense={id:number;day:string;category:string;description:string;amount:number;method:Method;lot_id:number|null}
-export type FinanceLot={id:number;reference:string;kind:string;strain:string;initial_count:number;purchase_cost:number;sold_count:number;losses:number;living_count:number;eggs_available:number;revenue:number;recorded_expenses:number}
+export type FinanceLot={id:number;reference:string;name?:string;kind:string;strain:string;initial_count:number;purchase_cost:number;sold_count:number;losses:number;living_count:number;eggs_available:number;revenue:number;recorded_expenses:number}
 export type Finance={sales:Sale[];expenses:Expense[];lots:FinanceLot[];today:{revenue:number;received:number;expenses:number};totals:{revenue:number;received:number;expenses:number;due:number}}
 export const money=(n:number)=>new Intl.NumberFormat('fr-ML',{maximumFractionDigits:0}).format(n)+' FCFA'
 export const methodName=(v:string)=>methods.find(m=>m.id===v)?.label??'—'

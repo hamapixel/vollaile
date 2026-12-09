@@ -85,7 +85,7 @@ def house_data(house):
 
 
 def flock_data(lot):
-    return {"id": lot.pk, "reference": lot.reference, "house_id": lot.house_id, "kind": lot.kind, "strain": lot.strain,
+    return {"id": lot.pk, "reference": lot.reference, "name": lot.name, "house_id": lot.house_id, "kind": lot.kind, "strain": lot.strain,
             "arrival_date": lot.arrival_date.isoformat(), "arrival_age": lot.arrival_age, "age_days": lot.age_days,
             "initial_count": lot.initial_count, "living_count": lot.living_count, "origin": lot.origin, "purchase_cost": lot.purchase_cost, "sale_age": lot.sale_age}
 
@@ -149,6 +149,7 @@ def create_flock(data, exploitation):
     if arrival > timezone.localdate():
         return failure("La date d’arrivée ne peut pas être future.")
     quantity = integer(data,"initial_count",1,1000000)
+    name=string(data,"name",100)
     strain=string(data,"strain",100,commerce_only)
     arrival_age=integer(data,"arrival_age",0,3650,0)
     origin=string(data,"origin",120)
@@ -163,7 +164,7 @@ def create_flock(data, exploitation):
     occupied = house.flocks.aggregate(total=Sum("living_count"))["total"] or 0
     if quantity > house.capacity - occupied:
         return failure("Capacité disponible insuffisante.", 409)
-    lot = Flock.objects.create(house=house,kind=kind,strain=strain,arrival_date=arrival,
+    lot = Flock.objects.create(house=house,name=name,kind=kind,strain=strain,arrival_date=arrival,
         arrival_age=arrival_age, initial_count=quantity,living_count=quantity,
         origin=origin,purchase_cost=purchase_cost, sale_age=sale_age)
     return JsonResponse(flock_data(lot), status=201)
@@ -206,4 +207,13 @@ def update_cycle(data, exploitation):
     lot.sale_age=sale_target(data,kind)
     lot.kind=kind
     lot.save(update_fields=["kind","sale_age"])
+    return JsonResponse(flock_data(lot))
+
+@mutation
+def rename_flock(data, exploitation):
+    lot=Flock.objects.select_for_update().filter(pk=integer(data,"lot_id",1,2**63-1),house__farm__exploitation=exploitation).first()
+    if lot is None:
+        return failure("Lot introuvable.",404)
+    lot.name=string(data,"name",100)
+    lot.save(update_fields=["name"])
     return JsonResponse(flock_data(lot))

@@ -1,5 +1,5 @@
 from django.urls import path
-from .views import overview, create_farm, create_house, create_flock, update_house, update_cycle
+from .views import overview, create_farm, create_house, create_flock, update_house, update_cycle, rename_flock
 
 from .production import daily, save_daily, daily_context, daily_summary
 
@@ -41,4 +41,5 @@ urlpatterns = [
     path("lots/", create_flock),
     path("houses/update/", update_house),
     path("lots/cycle/", update_cycle),
+    path("lots/rename/", rename_flock),
 ]
