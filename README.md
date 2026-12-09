@@ -60,3 +60,8 @@ Essai de 14 jours calendaires, date de fin incluse (comptes existants : nouveau 
 
 ### Offres commerciales Aviculture
 Une seule version fonctionnelle PRO : essai gratuit 14 jours, PRO Mensuel et PRO Annuel. Toutes les offres donnent les mêmes fonctionnalités selon les activités de l'exploitation, sans quota commercial de fermes, poulaillers ou lots. Les codes existants trial/monthly/annual et les tarifs enregistrés sont conservés. Les durées et les prix distinguent les offres ; activation manuelle après vérification du dépôt.
+
+
+### Organisation du frontend
+
+Les composants React (`.tsx`), les règles métier et appels API (`.ts`) et les styles (`.css`) sont séparés. Le fichier `frontend/src/styles.css` importe les feuilles thématiques de `frontend/src/styles/` dans un ordre stable pour conserver la cascade et l'impression. Vite regroupe et minifie ces styles en production. Les pages publiques, l’administration et l’espace connecté sont chargés séparément ; les écrans métier de l’espace connecté utilisent `React.lazy` et une attente locale `Suspense`. Vérifier les tailles avec `npm run build` et la navigation réelle sur téléphone avant fusion.

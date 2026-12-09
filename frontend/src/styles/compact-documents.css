@@ -1,0 +1,38 @@
+/* Compact receipts and daily statements; keep the in-app preview before native print. */
+.compact-document{max-width:620px;margin-inline:auto}
+.compact-document .document-letterhead{gap:9px;padding-bottom:8px;margin-bottom:9px}
+.compact-document .document-logo{width:48px;height:48px}
+.compact-document .report-heading{margin:0 0 8px;gap:7px;justify-content:space-between}
+.compact-document .report-symbol{width:30px;height:30px}
+.compact-document .report-symbol svg{width:18px;height:18px}
+.compact-document .report-identity{padding:8px;gap:5px 10px;margin-bottom:8px}
+.compact-document .report-identity dd{margin-top:2px}
+.compact-document .report-section{padding:7px 0 2px}
+.compact-document .report-section h3{margin:0 0 3px}
+.compact-document .report-section h3 svg{width:16px;height:16px}
+.compact-document .report-lines>div{padding:3px 0;gap:8px}
+.compact-document .report-note{margin:5px 0}
+.compact-document .report-observations{margin:4px 0}
+.compact-document .document-footer{margin-top:8px;padding:6px 0}
+.compact-actions .complete-day{grid-column:1/-1}
+.compact-actions .secondary-action:last-child{flex:1}
+.report-warning{color:#a35b13;font-weight:650}
+.receipt-client{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 0 12px}
+.receipt-client>div{min-width:0;display:grid;gap:3px;overflow-wrap:anywhere}
+.receipt-client small,.receipt-client span{font-size:.72rem;color:var(--muted)}
+.receipt-client strong{font-size:.85rem}
+.receipt-items{border-collapse:collapse;width:100%;table-layout:fixed;font-size:.78rem}
+.receipt-items th,.receipt-items td{text-align:right;padding:8px 4px;border-bottom:1px solid var(--border);vertical-align:top;overflow-wrap:anywhere}
+.receipt-items th:first-child,.receipt-items td:first-child{text-align:left;width:45%}
+.receipt-items th{background:var(--bg);color:var(--green)}
+.receipt-items td small{display:block;color:var(--muted);font-size:.67rem}
+.receipt-totals{display:grid;gap:4px;margin-top:10px;font-size:.83rem}
+.receipt-totals>div{display:flex;justify-content:space-between;gap:8px;padding:4px 0}
+.receipt-totals strong{text-align:right;overflow-wrap:anywhere}
+.receipt-grand-total{border-block:1px solid var(--border);color:var(--green);font-size:1.05rem;font-weight:750}
+.document-preview-open:has(.document-preview-toolbar[data-paper="a5"]) main{max-width:580px}
+.document-preview-open .compact-document{max-width:100%;padding:clamp(12px,3vw,22px)}
+.document-preview-open .document-preview-toolbar{position:sticky;top:0;flex-wrap:wrap}
+@media(max-width:480px){.document-preview-toolbar>strong{order:-1;flex:0 0 100%}.document-preview-toolbar .primary{flex:1}.receipt-items{font-size:.73rem}.compact-actions{grid-template-columns:1fr 1.4fr}}
+@media print{body:has(.document-preview-toolbar[data-paper="a5"]) .document-preview-open main{max-width:none!important;padding:0!important}body:has(.daily-report) .compact-document{max-width:none!important;margin:0!important;padding:0!important;box-shadow:none!important;font-size:10pt}body:has(.daily-report) .compact-document .report-heading{padding-bottom:5px;border-bottom:1px solid #064e3b} .compact-document .document-company strong{font-size:12pt}.compact-document .document-company span{font-size:8pt}.compact-document .report-lines>div,.compact-document .receipt-items,.compact-document .receipt-totals{font-size:9pt}.compact-document .report-section h3{font-size:10pt}.compact-document .report-identity dt,.compact-document .report-note{font-size:8pt}.compact-document .report-identity dd{font-size:9pt}.compact-document .report-heading h2{font-size:13pt}.compact-document .receipt-grand-total{font-size:12pt}.compact-document .receipt-items tr,.compact-document .receipt-totals{break-inside:avoid}.compact-document{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+
