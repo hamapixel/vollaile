@@ -1,3 +1,4 @@
+import {notifySuccess} from './successAlert'
 import {useEffect,useState} from 'react'
 import LoadingScreen from './LoadingScreen'
 import {Bird,House as HouseIcon,Layers,Plus,ArrowLeft,MapPin,CalendarDays,Search,ChevronRight,Egg,Wheat,Activity,ClipboardList,Syringe,Package,Pencil,Target} from 'lucide-react'
@@ -12,7 +13,6 @@ export default function FarmWorkspace({user,page,token,onLots,onDaily,onHealth,o
  const [data,setData]=useState<Overview|null>(null)
  const [loading,setLoading]=useState(true)
  const [error,setError]=useState('')
- const [notice,setNotice]=useState('')
  const [tab,setTab]=useState<Tab>('lots')
  const [form,setForm]=useState<Form|null>(null)
  const [busy,setBusy]=useState(false)
@@ -40,7 +40,7 @@ export default function FarmWorkspace({user,page,token,onLots,onDaily,onHealth,o
  }
  useEffect(()=>{void refresh()},[user.exploitation.id])
  function open(f:Form){
-   setError('');setNotice('');setName('');setLocality('');setCapacity('');setCount('');setStrain('');setArrival(today());setAge('0');setOrigin('');setCost('0');setSaleAge('');setEditingHouse(null);setEditingLot(null)
+   setError('');setName('');setLocality('');setCapacity('');setCount('');setStrain('');setArrival(today());setAge('0');setOrigin('');setCost('0');setSaleAge('');setEditingHouse(null);setEditingLot(null)
    setFarm(String(data?.farms[0]?.id??''));setHouse(String(data?.houses[0]?.id??''));setKind(allowed[0]?.id??'poussins');setForm(f)
  }
  function editHouse(h:House){open('editHouse');setEditingHouse(h);setName(h.name);setCapacity(String(h.capacity));setFarm(String(h.farm_id))}
@@ -56,7 +56,7 @@ export default function FarmWorkspace({user,page,token,onLots,onDaily,onHealth,o
      if(form==='cycle'&&editingLot)await flockRequest('lots/cycle',{lot_id:editingLot.id,kind,sale_age:kind==='chair'&&saleAge!==''?Number(saleAge):null},token)
      if(form==='renameLot'&&editingLot)await flockRequest('lots/rename',{lot_id:editingLot.id,name},token)
      if(form==='lot')await flockRequest('lots',{name,house_id:Number(house),kind,strain,arrival_date:arrival,arrival_age:Number(age),initial_count:Number(count),origin,purchase_cost:Number(cost),sale_age:kind==='chair'&&saleAge!==''?Number(saleAge):null},token)
-     setTab(form==='farm'?'farms':(form==='house'||form==='editHouse')?'houses':'lots');setForm(null);setNotice('Enregistrement réussi.');await refresh()
+     setTab(form==='farm'?'farms':(form==='house'||form==='editHouse')?'houses':'lots');setForm(null);notifySuccess(form==='renameLot'||form==='editHouse'||form==='cycle'?'Modification enregistrée.':form==='farm'?'Ferme ajoutée.':form==='house'?'Poulailler ajouté.':'Lot ajouté.');await refresh()
    }catch(e){setError(e instanceof Error?e.message:'Impossible d’enregistrer.')}finally{setBusy(false)}
  }
  if(loading&&!data)return <LoadingScreen label="Chargement de votre exploitation…"/>
@@ -66,7 +66,7 @@ export default function FarmWorkspace({user,page,token,onLots,onDaily,onHealth,o
  const matches=(s:string)=>s.toLocaleLowerCase('fr').includes(query.trim().toLocaleLowerCase('fr'))
  const heading=form==='farm'?'Nouvelle ferme':form==='house'?'Nouveau poulailler':form==='editHouse'?'Modifier le poulailler':form==='renameLot'?'Renommer le lot':form==='cycle'?'Objectif du lot':commerceOnly?'Réception de poussins':'Nouveau lot'
  return <>
- {error&&<p role="alert" className="error">{error}</p>}{notice&&<p role="status" className="success">{notice}</p>}
+ {error&&<p role="alert" className="error">{error}</p>}
  {form?<section className="farm-form-panel"><div className="section-head"><button className="icon-action" aria-label="Retour" onClick={()=>{setForm(null);setError('')}} disabled={busy}><ArrowLeft size={20}/></button><h2>{heading}</h2></div>
  <form className="auth-form farm-form" onSubmit={e=>{e.preventDefault();void submit()}}>
  {form==='farm'&&<><label>Nom de la ferme<input required maxLength={100} value={name} onChange={e=>setName(e.target.value)} placeholder="Ferme principale"/></label><label>Localité (facultatif)<input maxLength={100} value={locality} onChange={e=>setLocality(e.target.value)}/></label></>}
@@ -91,7 +91,7 @@ export default function FarmWorkspace({user,page,token,onLots,onDaily,onHealth,o
  {data.alerts.low_stock>0&&<button className="alert" style={{marginTop:8}} onClick={onStock}><Package size={24}/><span><strong>Stocks faibles</strong><small>{data.alerts.low_stock} produit(s) à vérifier</small></span><ChevronRight size={18}/></button>}
  {data.lots.length>0&&<><div className="section-head"><h2>Derniers lots</h2><button className="small-action" onClick={onLots}>Tout voir <ChevronRight size={16}/></button></div>{data.lots.slice(0,3).map(l=><article className="farm-card" key={l.id}><Bird size={26}/><div><strong>{l.name||l.reference}</strong>{l.name&&<small>{l.reference}</small>}<small>{kinds.find(k=>k.id===l.kind)?.label} · {l.age_days} j</small></div><strong>{number(l.living_count)}</strong></article>)}</>}
  </>:<>
- <div className="farm-tabs" role="group" aria-label="Gestion de l’élevage">{([{id:'lots',label:commerceOnly?'Réceptions':'Lots'},{id:'houses',label:commerceOnly?'Espaces':'Poulaillers'},{id:'farms',label:commerceOnly?'Sites':'Fermes'}] as const).map(t=><button key={t.id} className={tab===t.id?'selected':''} aria-pressed={tab===t.id} onClick={()=>{setTab(t.id);setQuery('');setNotice('')}}>{t.label}</button>)}</div>
+ <div className="farm-tabs" role="group" aria-label="Gestion de l’élevage">{([{id:'lots',label:commerceOnly?'Réceptions':'Lots'},{id:'houses',label:commerceOnly?'Espaces':'Poulaillers'},{id:'farms',label:commerceOnly?'Sites':'Fermes'}] as const).map(t=><button key={t.id} className={tab===t.id?'selected':''} aria-pressed={tab===t.id} onClick={()=>{setTab(t.id);setQuery('')}}>{t.label}</button>)}</div>
  <button className="primary" onClick={()=>open(tab==='farms'?'farm':tab==='houses'?(data.farms.length?'house':'farm'):next)}><Plus size={20}/>{tab==='farms'?'Nouvelle ferme':tab==='houses'?(data.farms.length?'Nouveau poulailler':'Créer une ferme'):commerceOnly?'Réceptionner des poussins':next==='farm'?'Créer une ferme':next==='house'?'Créer un poulailler':'Nouveau lot'}</button>
  <details className="farm-help optional-fields"><summary>Comprendre {commerceOnly?'les réceptions':'les fermes, poulaillers et lots'}</summary>{commerceOnly?<p>Un site regroupe les espaces de réception. Un lot correspond à un arrivage de poussins, avec sa souche et sa date.</p>:<><p><strong>Ferme :</strong> lieu de votre élevage, contenant un ou plusieurs poulaillers.</p><p><strong>Poulailler :</strong> bâtiment ou espace dont vous définissez la capacité.</p><p><strong>Lot :</strong> groupe de volailles suivi ensemble, de l’arrivée à la vente. Plusieurs lots peuvent partager un poulailler si leur élevage est compatible et la capacité suffisante.</p></>}</details>
  <label className="farm-search"><Search size={19}/><input aria-label="Rechercher" placeholder="Rechercher…" value={query} onChange={e=>setQuery(e.target.value)}/></label>

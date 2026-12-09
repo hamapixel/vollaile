@@ -1,3 +1,4 @@
+import {notifySuccess} from './successAlert'
 import {useEffect,useState,useRef} from 'react'
 import {Package,Syringe,Plus,ArrowLeft,Check,CalendarDays,History,Wheat} from 'lucide-react'
 import {flockRequest,today} from './flocks'
@@ -12,7 +13,6 @@ export default function InventoryWorkspace({page,token,onBack}:{page:'Stocks'|'V
  const [overview,setOverview]=useState<Overview|null>(null)
  const [tasks,setTasks]=useState<Task[]>([])
  const [error,setError]=useState('')
- const [notice,setNotice]=useState('')
  const [loading,setLoading]=useState(true)
  const [busy,setBusy]=useState(false)
  const [mode,setMode]=useState<Mode|null>(null)
@@ -33,7 +33,7 @@ export default function InventoryWorkspace({page,token,onBack}:{page:'Stocks'|'V
    try{const [s,o,h]=await Promise.all([flockRequest<Stock>('stock'),flockRequest<Overview>('overview'),flockRequest<{tasks:Task[]}>('health')]);setStock(s);setOverview(o);setTasks(h.tasks)}catch(e){setError(e instanceof Error?e.message:'Chargement impossible.')}finally{setLoading(false)}
  }
  useEffect(()=>{void refresh()},[])
- function open(m:Mode,i?:Item,t?:Task){setMode(m);setError('');setNotice('');setName('');setNotes('');setQty('');setThreshold('0');setCategory('feed');setDirection('in');setItem(i??null);setTask(t??null);setHealthItem('0');setDate(today());setLotId(String(overview?.lots[0]?.id??''));requestId.current=crypto.randomUUID()}
+ function open(m:Mode,i?:Item,t?:Task){setMode(m);setError('');setName('');setNotes('');setQty('');setThreshold('0');setCategory('feed');setDirection('in');setItem(i??null);setTask(t??null);setHealthItem('0');setDate(today());setLotId(String(overview?.lots[0]?.id??''));requestId.current=crypto.randomUUID()}
  function amount(v:string,c:Category){if(c==='feed')return kgToGrams(v);return /^\d+$/.test(v)&&Number.isSafeInteger(Number(v))&&Number(v)<=1e12?Number(v):null}
  async function save(){
    if(busy||!mode)return
@@ -43,14 +43,14 @@ export default function InventoryWorkspace({page,token,onBack}:{page:'Stocks'|'V
      if(mode==='move'&&item){const n=amount(qty,item.category);if(!n)throw Error('Quantité invalide.');await flockRequest('stock/move',{item_id:item.id,delta:direction==='in'?n:-n,notes,request_id:requestId.current},token)}
      if(mode==='task')await flockRequest('health/tasks',{lot_id:Number(lotId),title:name,due_date:date,notes},token)
      if(mode==='complete'&&task){const n=healthItem==='0'?0:amount(qty,'vaccine');if(n===null||(healthItem!=='0'&&!n))throw Error('Quantité invalide.');await flockRequest('health/complete',{task_id:task.id,item_id:Number(healthItem),quantity:n},token)}
-     setMode(null);setNotice('Opération enregistrée.');await refresh()
+     setMode(null);notifySuccess('Opération enregistrée.');await refresh()
    }catch(e){setError(e instanceof Error?e.message:'Impossible de continuer.')}finally{setBusy(false)}
  }
  if(!stock||!overview)return <>{loading?<p role="status">Chargement…</p>:<><p role="alert" className="error">{error}</p><button className="primary" onClick={()=>void refresh()}>Réessayer</button></>}</>
  const labels={done:'Réalisé',late:'En retard',today:'À faire',upcoming:'À venir'}
  return <section className="inventory-workspace">
  <div className="daily-toolbar"><button className="small-action" disabled={busy} onClick={mode?()=>{setMode(null);setError('')}:onBack}><ArrowLeft size={18}/> {mode?'Retour':'Menu'}</button></div>
- {error&&<p role="alert" className="error">{error}</p>}{notice&&<p role="status" className="success">{notice}</p>}
+ {error&&<p role="alert" className="error">{error}</p>}
  {mode?<section className="farm-form-panel"><h2>{mode==='item'?'Nouveau produit':mode==='move'?'Mouvement · '+item?.name:mode==='task'?'Programmer un soin':'Confirmer le soin'}</h2><form className="auth-form farm-form" onSubmit={e=>{e.preventDefault();void save()}}><fieldset className="daily-fields" disabled={busy}>
  {mode==='item'&&<><label>Nom du produit<input required maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></label><label>Catégorie<select value={category} onChange={e=>setCategory(e.target.value as Category)}>{categories.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}</select></label><label>Seuil d’alerte ({category==='feed'?'kg':'unités'})<input required inputMode="decimal" value={threshold} onChange={e=>setThreshold(e.target.value)}/></label></>}
  {mode==='move'&&item&&<><p className="report-note">Disponible : {displayQuantity(item.balance,item.category)}</p><label>Type<select value={direction} onChange={e=>setDirection(e.target.value)}><option value="in">Entrée</option><option value="out">Sortie / ajustement</option></select></label><label>Quantité ({item.category==='feed'?'kg':'unités'})<input required inputMode="decimal" value={qty} onChange={e=>setQty(e.target.value)}/></label><label>Motif<input required maxLength={200} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Achat, inventaire…"/></label></>}

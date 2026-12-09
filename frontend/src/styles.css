@@ -192,3 +192,13 @@
 .app .monitor-card>div{min-width:0;overflow-wrap:anywhere}
 @media(max-width:360px){.app .lot-card-main{grid-template-columns:22px minmax(0,1fr) auto;gap:7px}.app .lot-card .lot-count strong{font-size:1rem}.app .lot-card-actions button{font-size:.75rem}.app .lot-card-info>strong{font-size:.9rem}}
 @media(max-width:320px){.app .lot-card-main{grid-template-columns:22px minmax(0,1fr)}.app .lot-card .lot-count{grid-column:2;text-align:left}.app .lot-card .lot-count small{display:inline;margin-left:5px}.app .lot-card-actions{grid-template-columns:minmax(0,1fr)}}
+
+/* A single branded SweetAlert2 confirmation, responsive and independent of page layout. */
+.swal2-container{z-index:20000}
+.swal2-popup.aviculture-success-popup{max-width:calc(100vw - 28px);border-radius:22px;box-shadow:0 20px 65px #123b302e;font-family:inherit;overflow:hidden}
+.swal2-title.aviculture-success-title{font-size:1.1rem;line-height:1.4;padding:0 10px;overflow-wrap:anywhere;font-weight:750}
+.swal2-image.aviculture-success-hen{margin:8px auto 12px;object-fit:contain;border-radius:50%;background:#f4f0e5;box-shadow:0 0 0 7px #e4eee5}
+.swal2-confirm.aviculture-success-confirm{border-radius:11px;min-height:44px;min-width:105px;font-weight:700;margin:6px}
+.swal2-timer-progress-bar.aviculture-success-progress{background:#5caa83}
+@media(prefers-reduced-motion:reduce){.swal2-popup.aviculture-success-popup,.swal2-container:has(.aviculture-success-popup){animation:none!important}}
+@media print{.swal2-container{display:none!important}}

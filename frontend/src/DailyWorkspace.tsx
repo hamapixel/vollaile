@@ -1,3 +1,4 @@
+import {notifySuccess} from './successAlert'
 import {useEffect,useState} from 'react'
 import {Egg,Wheat,Activity,Scale,Minus,Plus,Save,CalendarDays,ArrowLeft,FileText,ChevronLeft,ChevronRight,CheckCircle2} from 'lucide-react'
 import {flockRequest,kinds,today,cycleStatus} from './flocks'
@@ -25,7 +26,6 @@ export default function DailyWorkspace({token,onLots,onBack,worker=false,readOnl
  const [loading,setLoading]=useState(true)
  const [busy,setBusy]=useState(false)
  const [error,setError]=useState('')
- const [notice,setNotice]=useState('')
  const [reload,setReload]=useState(0)
  const [reportMode,setReportMode]=useState(false)
  const [completing,setCompleting]=useState(false)
@@ -45,14 +45,14 @@ export default function DailyWorkspace({token,onLots,onBack,worker=false,readOnl
  useEffect(()=>{
    if(!lotId||monitor)return
    const controller=new AbortController()
-   setLoading(true);setRecord(null);setFields(null);setCompleting(false);setError('');setNotice('')
+   setLoading(true);setRecord(null);setFields(null);setCompleting(false);setError('')
    loadDay(Number(lotId),day,controller.signal).then(d=>{if(!controller.signal.aborted){setRecord(d.record);setFields(fromRecord(d.record));setHistory(d.history)}}).catch(e=>{if(!controller.signal.aborted)setError(e.message)}).finally(()=>{if(!controller.signal.aborted)setLoading(false)})
    return()=>controller.abort()
  },[lotId,day,reload,monitor])
- function change(key:keyof Fields,value:string){setFields(old=>old?{...old,[key]:value}:old);setNotice('')}
+ function change(key:keyof Fields,value:string){setFields(old=>old?{...old,[key]:value}:old)}
  async function save(){
    if(!record||!fields||!lot||busy||readOnly)return
-   setError('');setNotice('')
+   setError('')
    const feed=kgToGrams(fields.feed), weight=kgToGrams(fields.weight)
    const ints=[fields.eggs,fields.broken,fields.losses,fields.weighed]
    if(ints.some(v=>!/^\d+$/.test(v)||!Number.isSafeInteger(Number(v)))||feed===null||weight===null){setError('Vérifiez les quantités saisies.');return}
@@ -64,7 +64,7 @@ export default function DailyWorkspace({token,onLots,onBack,worker=false,readOnl
      const amounts={eggs:Number(fields.eggs),broken:Number(fields.broken),feed_grams:feed,losses:Number(fields.losses)}
      const totals=completing?addDailyAmounts(record,amounts):amounts
      const r=await flockRequest<Day>('daily/save',{lot_id:lot.id,day,version:record.version,...totals,feed_item_id:Number(fields.feedItem),weighed_count:Number(fields.weighed),weighed_grams:weight,notes:fields.notes},token)
-     setRecord(r);setFields(fromRecord(r));setCompleting(false);setHistory(old=>[r,...old.filter(h=>h.day!==r.day)].sort((a,b)=>b.day.localeCompare(a.day)).slice(0,14));setNotice('Journée enregistrée avec succès.');setReportMode(true)
+     setRecord(r);setFields(fromRecord(r));setCompleting(false);setHistory(old=>[r,...old.filter(h=>h.day!==r.day)].sort((a,b)=>b.day.localeCompare(a.day)).slice(0,14));notifySuccess(completing?'Journée complétée.':record.version?'Saisie corrigée.':'Journée enregistrée.');setReportMode(true)
      try{const refreshed=await flockRequest<{feed_items:Item[]}>('daily/context');setFeedItems(refreshed.feed_items)}catch{/* saved record remains valid; refresh on next visit */}
    }catch(e){setError(e instanceof Error?e.message:'Enregistrement impossible.')}finally{setBusy(false)}
  }
@@ -97,7 +97,7 @@ export default function DailyWorkspace({token,onLots,onBack,worker=false,readOnl
  <div className="auth-form farm-form daily-selector report-controls"><label>Lot<select value={lotId} disabled={busy} onChange={e=>{const l=overview.lots.find(v=>String(v.id)===e.target.value);setRecord(null);setFields(null);setHistory([]);setReportMode(true);setLotId(e.target.value);if(l&&day<l.arrival_date)setDay(l.arrival_date)}}>{overview.lots.map(l=><option key={l.id} value={l.id}>{l.name?l.name+' · ':''}{l.reference}</option>)}</select></label><label>Date<input type="date" value={day} min={lot?.arrival_date} max={today()} disabled={busy} onChange={e=>{if(e.target.value){setRecord(null);setFields(null);setReportMode(true);setDay(e.target.value)}}}/></label></div>
  {lot&&<p className="daily-lot-label">{kinds.find(k=>k.id===lot.kind)?.label}{lot.strain?" · "+lot.strain:""} · {lot.arrival_age+Math.max(0,Math.round((Date.parse(day)-Date.parse(lot.arrival_date))/86400000))} j à cette date</p>}
  {error&&<><p role="alert" className="error">{error}</p><button className="small-action" disabled={busy} onClick={()=>setReload(n=>n+1)}>Recharger la journée</button></>}
- {notice&&<p role="status" className="success">{notice}</p>}
+ 
  {lot?.kind==='chair'&&<p className="cycle-note">{cycleStatus(lot)} (aujourd’hui). Contrôlez le poids avant la vente.</p>}
  {loading?<p role="status">Chargement de la journée…</p>:record&&fields&&lot&&(reportMode&&record.version>0?<DailyReport record={record} lot={lot} overview={overview} feedName={feedItems.find(i=>i.id===record.feed_item_id)?.name} readOnly={readOnly} onEdit={()=>{setCompleting(false);setFields(fromRecord(record));setReportMode(false)}} onComplete={()=>{setCompleting(true);setFields({...fromRecord(record),eggs:'0',broken:'0',feed:'0',losses:'0'});setError('');setReportMode(false)}}/>:<form onSubmit={e=>{e.preventDefault();void save()}}>
  {completing&&<div className="cycle-note"><strong>Compléter la journée</strong><br/>Déjà enregistré : {lot.kind==='pondeuses'?fmt(record.eggs)+' œufs · ':''}{fmt(record.feed_grams/1000)} kg · {fmt(record.losses)} pertes.<br/>Saisissez seulement les quantités supplémentaires.</div>}<div className="daily-meta"><span>{fmt(record.start_count)} volailles en début de journée</span><span>{record.version?'Déjà saisie':'Nouvelle saisie'}</span></div>

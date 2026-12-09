@@ -1,3 +1,4 @@
+import {notifySuccess} from './successAlert'
 import {useEffect,useState,useRef} from 'react'
 import {Egg,Bird,Plus,ArrowLeft,CalendarDays,Thermometer,Check,ChevronRight,Eye,History,CircleHelp} from 'lucide-react'
 import {flockRequest,today,kinds} from './flocks'
@@ -35,7 +36,6 @@ export default function HatchWorkspace({token,user,onBack,onLots}:{token:string;
  const [loading,setLoading]=useState(true)
  const [busy,setBusy]=useState(false)
  const [error,setError]=useState('')
- const [notice,setNotice]=useState('')
  const requestId=useRef('')
  const batch=batches.find(b=>b.id===selected)
  const allowed=kinds.filter(k=>k.id==='poussins'||user.exploitation.activities.includes(k.id))
@@ -45,7 +45,7 @@ export default function HatchWorkspace({token,user,onBack,onLots}:{token:string;
  }
  useEffect(()=>{void refresh()},[])
  function open(m:Mode){
-  setMode(m);setError('');setNotice('');setTurned(false);requestId.current=crypto.randomUUID()
+  setMode(m);setError('');setTurned(false);requestId.current=crypto.randomUUID()
   setFields({received_date:today(),received:'',rejected:'0',origin:'',strain:'',incubated:batch?String(availableEggs(batch)):'',incubator:'',incubation_date:today(),transfer_date:'',expected_date:'',day:today(),temperature:'',humidity:'',notes:'',viable:'0',clear:'0',dead:'0',contaminated:'0',nonviable:'0',hatch_date:today(),house_id:String(overview?.houses[0]?.id??''),kind:'poussins'})
  }
  function field(key:string,label:string,type='text',required=true){
@@ -73,15 +73,15 @@ export default function HatchWorkspace({token,user,onBack,onLots}:{token:string;
     payload={...base,hatch_date:fields.hatch_date,viable,nonviable,unhatched,house_id:viable?Number(fields.house_id):0,kind:fields.kind}
    }
    const result=await flockRequest<HatchBatch>('hatch/'+mode,payload,token)
-   setBatches(old=>[result,...old.filter(b=>b.id!==result.id)]);setSelected(result.id);setMode(null);setNotice('Opération enregistrée.')
+   setBatches(old=>[result,...old.filter(b=>b.id!==result.id)]);setSelected(result.id);setMode(null);notifySuccess('Opération enregistrée.')
    try{setOverview(await flockRequest<Overview>('overview'))}catch{/* operation already confirmed */}
   }catch(e){setError(e instanceof Error?e.message:'Enregistrement impossible.')}finally{setBusy(false)}
  }
  if(!overview)return <>{loading?<p role="status">Chargement…</p>:<><p role="alert" className="error">{error}</p><button className="primary" onClick={()=>void refresh()}>Réessayer</button></>}</>
  return <section className="hatch-workspace">
- <div className="daily-toolbar"><button className="small-action" disabled={busy} onClick={mode?()=>{setMode(null);setError('')}:batch?()=>{setSelected(null);setNotice('')}:onBack}><ArrowLeft size={18}/> {mode||batch?'Retour':'Menu'}</button>{batch&&!mode&&<span className="report-note">{batch.reference}</span>}</div>
+ <div className="daily-toolbar"><button className="small-action" disabled={busy} onClick={mode?()=>{setMode(null);setError('')}:batch?()=>{setSelected(null)}:onBack}><ArrowLeft size={18}/> {mode||batch?'Retour':'Menu'}</button>{batch&&!mode&&<span className="report-note">{batch.reference}</span>}</div>
  <details className="hatch-help"><summary><CircleHelp size={19}/><span>Aide · comprendre les termes</span><ChevronRight size={16} className="help-chevron"/></summary><div className="hatch-help-body"><dl>{glossary.map(([term,definition])=><div key={term}><dt>{term}</dt><dd>{definition}</dd></div>)}</dl><div className="hatch-help-example"><strong>Exemple : 100 œufs incubés</strong><p>80 poussins viables + 2 non viables + 18 œufs non éclos = 100. Le taux d’éclosion est de 82 % et le nouveau lot contient 80 poussins.</p></div></div></details>
- {error&&<p className="error" role="alert">{error}</p>}{notice&&<p className="success" role="status">{notice}</p>}
+ {error&&<p className="error" role="alert">{error}</p>}
  {mode?<section className="farm-form-panel"><h2>{titles[mode]}</h2><form className="auth-form farm-form" onSubmit={e=>{e.preventDefault();void save()}}><fieldset className="daily-fields hatch-fields" disabled={busy}>
  {mode==='receive'&&<>{field('received_date','Date de réception','date')}{field('received','Œufs reçus','number')}{field('rejected','Œufs rejetés','number')}{field('origin','Origine','text',false)}{field('strain','Souche','text',false)}</>}
  {mode==='incubate'&&<><p className="report-note">{batch?availableEggs(batch):0} œufs conformes</p>{field('incubator','Nom de la couveuse')}{field('incubated','Œufs incubés','number')}{field('incubation_date','Date de mise en incubation','date')}{field('transfer_date','Transfert prévu','date')}{field('expected_date','Éclosion prévue','date')}</>}
@@ -98,7 +98,7 @@ export default function HatchWorkspace({token,user,onBack,onLots}:{token:string;
  </>:<>
  <div className="metrics"><article className="metric"><Egg size={25}/><span>En incubation</span><strong>{fmt(batches.filter(b=>b.status==='incubating').reduce((a,b)=>a+b.incubated,0))}</strong></article><article className="metric"><Bird size={25}/><span>Poussins viables produits</span><strong>{fmt(batches.reduce((a,b)=>a+b.viable,0))}</strong></article></div>
  <button className="primary" onClick={()=>open('receive')}><Plus size={20}/> Réception des œufs</button>
- {batches.map(b=><button className="farm-card daily-history" key={b.id} onClick={()=>{setSelected(b.id);setNotice('')}}><Egg size={25}/><div><strong>{b.reference}</strong><small>{labels[b.status]} · {fmt(b.received)} œufs</small>{b.expected_date&&b.status==='incubating'&&<small><CalendarDays size={14}/> Éclosion : {dateLabel(b.expected_date)}</small>}</div><ChevronRight size={18}/></button>)}
+ {batches.map(b=><button className="farm-card daily-history" key={b.id} onClick={()=>{setSelected(b.id)}}><Egg size={25}/><div><strong>{b.reference}</strong><small>{labels[b.status]} · {fmt(b.received)} œufs</small>{b.expected_date&&b.status==='incubating'&&<small><CalendarDays size={14}/> Éclosion : {dateLabel(b.expected_date)}</small>}</div><ChevronRight size={18}/></button>)}
  {!batches.length&&<article className="empty-state"><Egg size={32}/><h2>Aucune réception</h2><p>Enregistrez vos premiers œufs à couver.</p></article>}
  </>}
  </section>
