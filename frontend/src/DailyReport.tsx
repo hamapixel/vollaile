@@ -5,7 +5,7 @@ import type {Flock,Overview} from './flocks'
 import {kinds} from './flocks'
 const fmt=(n:number)=>new Intl.NumberFormat('fr-ML',{maximumFractionDigits:3}).format(n)
 const dateLabel=(s:string)=>s.split('-').reverse().join('/')
-export default function DailyReport({record:r,lot,overview,feedName,onEdit}:{record:Day;lot:Flock;overview:Overview;feedName?:string;onEdit:()=>void}){
+export default function DailyReport({record:r,lot,overview,feedName,onEdit,readOnly=false}:{record:Day;lot:Flock;overview:Overview;feedName?:string;onEdit:()=>void;readOnly?:boolean}){
  const documentPreview=useDocumentPreview()
  const house=overview.houses.find(h=>h.id===lot.house_id)
  const farm=overview.farms.find(f=>f.id===house?.farm_id)
@@ -21,8 +21,8 @@ export default function DailyReport({record:r,lot,overview,feedName,onEdit}:{rec
  <section className="report-section"><h3><Wheat size={20}/> Alimentation</h3>{lines([['Aliment consommé',fmt(r.feed_grams/1000)+' kg'],['Produit',feedName??'Hors stock / non affecté']])}</section>
  <section className="report-section"><h3><Scale size={20}/> Pesée</h3>{r.weighed_count?lines([['Volailles pesées',fmt(r.weighed_count)],['Poids total',fmt(r.weighed_grams/1000)+' kg'],['Poids moyen',r.average_weight_grams===null?'—':fmt(r.average_weight_grams/1000)+' kg']]):<p className="report-note">Aucune pesée enregistrée.</p>}</section>
  <section className="report-section"><h3><Activity size={20}/> Observations</h3><p className="report-observations">{r.notes||'Aucune observation.'}</p></section>
- <p className="report-note">Version de la saisie : {r.version}</p>
+ <p className="report-note">Version de la saisie : {r.version}{r.author?' · Dernière saisie par '+r.author:' · Auteur non renseigné'}</p>
  <DocumentFooter/>
- <div className="report-actions"><button className="secondary-action" onClick={onEdit}><Pencil size={18}/> Modifier</button><button className="primary" onClick={()=>documentPreview.open('portrait')}><Printer size={18}/> Imprimer / PDF</button></div>
+ <div className="report-actions"><button className="secondary-action" disabled={readOnly} onClick={onEdit}><Pencil size={18}/> Modifier</button><button className="primary" onClick={()=>documentPreview.open('portrait')}><Printer size={18}/> Imprimer / PDF</button></div>
  </article>
 }

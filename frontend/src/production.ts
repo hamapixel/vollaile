@@ -1,6 +1,6 @@
 export type DailyValues={eggs:number;broken:number;feed_grams:number;losses:number;weighed_count:number;weighed_grams:number;notes:string;feed_item_id:number|null}
 export type DailyRecord=DailyValues & {day:string;version:number;saleable_eggs:number;average_weight_grams:number|null}
-export type Day=DailyRecord & {start_count:number;end_count:number;sold_count:number;laying_rate:number|null}
+export type Day=DailyRecord & {author?:string|null;start_count:number;end_count:number;sold_count:number;laying_rate:number|null}
 export type DayResponse={record:Day;history:DailyRecord[]}
 export function kgToGrams(value:string):number|null{
   const s=value.trim().replace(',','.')
@@ -18,3 +18,6 @@ export async function loadDay(lot:number,day:string,signal?:AbortSignal):Promise
   if(!r.ok)throw new Error(typeof json.detail==='string'?json.detail:'Impossible de charger la journée.')
   return json as DayResponse
 }
+
+export type DaySummaryRow=Day & {lot_id:number;reference:string;kind:import('./flocks').Kind;strain:string;farm:string;house:string}
+export async function loadDaySummary(day:string,signal?:AbortSignal):Promise<{day:string;rows:DaySummaryRow[]}>{const r=await fetch('/api/v1/flocks/daily/summary/?'+new URLSearchParams({day}),{credentials:'same-origin',cache:'no-store',signal});const j=await r.json().catch(()=>({detail:'Service indisponible.'}));if(!r.ok)throw Error(j.detail??'Chargement impossible.');return j}

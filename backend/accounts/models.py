@@ -48,3 +48,9 @@ class SubscriptionDeposit(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["method","reference"],name="unique_subscription_deposit_reference")]
+
+class FarmWorker(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="farm_worker")
+    exploitation = models.ForeignKey(Exploitation, on_delete=models.PROTECT, related_name="workers")
+    active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)

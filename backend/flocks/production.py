@@ -5,9 +5,9 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 from accounts.views import failure
-from .models import Flock, House, DailyRecord, DailyRevision
-from .views import scoped, mutation, integer, string
-from .inventory import feed_changes, apply_movement
+from .models import Flock, House, Farm, StockItem, DailyRecord, DailyRevision
+from .views import worker_scoped, mutation, integer, string, farm_data, house_data, flock_data
+from .inventory import feed_changes, apply_movement, item_data
 from .finance import sold_birds, check_daily_ledger
 
 FIELDS = ("eggs", "broken", "feed_grams", "losses", "weighed_count", "weighed_grams", "notes", "feed_item_id")
@@ -39,6 +39,8 @@ def day_data(lot, day):
     data = record_data(record) if record else {
         "day": day.isoformat(), "version": 0, "eggs": 0, "broken": 0, "feed_grams": 0, "losses": 0,
         "weighed_count": 0, "weighed_grams": 0, "notes": "", "feed_item_id": None, "saleable_eggs": 0, "average_weight_grams": None}
+    last = record.revisions.select_related("actor").order_by("-version").first() if record else None
+    data["author"] = (last.actor.first_name or last.actor.username) if last and last.actor else None
     data["start_count"] = start
     data["sold_count"] = sold_birds(lot, day=day)
     data["end_count"] = start - data["losses"] - data["sold_count"]
@@ -48,7 +50,7 @@ def day_data(lot, day):
 
 @never_cache
 @require_GET
-@scoped
+@worker_scoped
 def daily(request, exploitation):
     try:
         lot_id = int(request.GET.get("lot_id", "0"))
@@ -68,7 +70,7 @@ def daily(request, exploitation):
 
 
 @mutation
-def save_daily(data, exploitation):
+def save_daily(data, exploitation, actor=None):
     lot_id = integer(data, "lot_id", 1, 2**63-1)
     lot = Flock.objects.select_for_update().filter(pk=lot_id, house__farm__exploitation=exploitation).first()
     if lot is None:
@@ -125,9 +127,41 @@ def save_daily(data, exploitation):
             setattr(record, field, value)
         record.version += 1
         record.save()
-    DailyRevision.objects.create(record=record, version=record.version, snapshot=values)
+    DailyRevision.objects.create(record=record, version=record.version, snapshot=values,actor=actor)
     for item, delta in changes:
         apply_movement(item, delta, f"daily:{record.pk}:{record.version}", "Alimentation du lot " + lot.reference)
     lot.living_count = new_living
     lot.save(update_fields=["living_count"])
     return JsonResponse(day_data(lot, day), status=201 if created else 200)
+
+@never_cache
+@require_GET
+@worker_scoped
+def daily_context(request,exploitation):
+    farms=Farm.objects.filter(exploitation=exploitation).order_by("id")
+    houses=House.objects.filter(farm__exploitation=exploitation).order_by("id")
+    lots=Flock.objects.filter(house__farm__exploitation=exploitation).order_by("-id")
+    rows=[flock_data(l) for l in lots]
+    for row in rows:
+        row.pop("purchase_cost",None)
+        row.pop("origin",None)
+    return JsonResponse({"farms":[farm_data(f) for f in farms],"houses":[house_data(h) for h in houses],"lots":rows,"feed_items":[item_data(i) for i in StockItem.objects.filter(exploitation=exploitation,category="feed").order_by("name")]})
+
+@never_cache
+@require_GET
+@worker_scoped
+def daily_summary(request,exploitation):
+    try:
+        day=date.fromisoformat(request.GET.get("day",""))
+        if day>timezone.localdate():
+            raise ValueError()
+    except (ValueError,TypeError):
+        return failure("Date invalide.")
+    lots=Flock.objects.filter(house__farm__exploitation=exploitation,arrival_date__lte=day).select_related("house__farm").order_by("-id")
+    rows=[]
+    for lot in lots:
+        r=day_data(lot,day)
+        if r["start_count"]==0 and not r["version"]:
+            continue
+        rows.append({"lot_id":lot.pk,"reference":lot.reference,"kind":lot.kind,"strain":lot.strain,"farm":lot.house.farm.name,"house":lot.house.name,**r})
+    return JsonResponse({"day":day.isoformat(),"rows":rows})

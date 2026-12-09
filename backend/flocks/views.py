@@ -7,21 +7,29 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET, require_POST
-from accounts.models import Exploitation
+from accounts.models import Exploitation, FarmWorker
 from accounts.views import body, failure
 from .models import Farm, House, Flock, DailyRecord, StockItem, HealthTask, Sale
 
 
-def scoped(view):
+def scoped(view, *, allow_worker=False):
     @wraps(view)
     def wrapped(request, *args, **kwargs):
         if not request.user.is_authenticated:
             return failure("Connectez-vous pour continuer.", 401)
         exploitation = Exploitation.objects.filter(owner=request.user).first()
+        if exploitation is None and allow_worker:
+            member=FarmWorker.objects.select_related("exploitation").filter(user=request.user,active=True,user__is_active=True).first()
+            if member is not None:
+                exploitation=member.exploitation
         if exploitation is None:
             return failure("Exploitation inaccessible.", 403)
         return view(request, exploitation, *args, **kwargs)
     return wrapped
+
+
+def worker_scoped(view):
+    return scoped(view,allow_worker=True)
 
 
 def string(data, key, max_length, required=False):
@@ -39,11 +47,13 @@ def integer(data, key, lower, upper, default=None):
 
 
 def mutation(view):
+    daily_write=view.__name__=='save_daily'
+    access=worker_scoped if daily_write else scoped
     @wraps(view)
     @never_cache
     @require_POST
     @csrf_protect
-    @scoped
+    @access
     def wrapped(request, exploitation):
         data = body(request)
         if data is None:
@@ -53,6 +63,10 @@ def mutation(view):
                 locked = Exploitation.objects.select_for_update().get(pk=exploitation.pk)
                 if not locked.can_write:
                     return failure("Accès en lecture seule. Renouvelez votre abonnement.",403)
+                if daily_write:
+                    if locked.owner_id!=request.user.pk and not FarmWorker.objects.filter(exploitation=locked,user=request.user,active=True,user__is_active=True).exists():
+                        return failure("Accès fermier désactivé.",403)
+                    return view(data,locked,actor=request.user)
                 return view(data, locked)
         except ValueError as exc:
             return failure(str(exc))

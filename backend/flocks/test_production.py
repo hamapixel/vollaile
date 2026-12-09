@@ -100,3 +100,40 @@ class ProductionTests(TestCase):
     def test_historical_weighing(self):
         self.save(weighed_count=100,weighed_grams=200000)
         self.assertEqual(self.save(day=(self.day-timedelta(days=1)).isoformat(),losses=1).status_code,409)
+
+    def test_worker_daily_only_and_author(self):
+        from accounts.models import FarmWorker
+        user=get_user_model().objects.create_user(username="worker")
+        FarmWorker.objects.create(user=user,exploitation=self.exploitation)
+        self.client.force_login(user)
+        self.assertEqual(self.client.get("/api/v1/flocks/overview/").status_code,403)
+        self.assertEqual(self.client.get("/api/v1/flocks/finance/").status_code,403)
+        self.assertEqual(self.client.get("/api/v1/flocks/daily/context/").status_code,200)
+        self.assertNotIn("purchase_cost",self.client.get("/api/v1/flocks/daily/context/").json()["lots"][0])
+        response=self.save()
+        self.assertEqual(response.status_code,201)
+        self.assertEqual(DailyRevision.objects.get().actor,user)
+        self.assertEqual(response.json()["author"],"worker")
+        self.assertEqual(self.client.get("/api/v1/flocks/daily/summary/",{"day":str(self.day)}).json()["rows"][0]["version"],1)
+        self.assertEqual(self.client.post("/api/v1/flocks/farms/",json.dumps({"name":"Interdit"}),content_type="application/json").status_code,403)
+    def test_daily_summary_distinguishes_missing_day(self):
+        self.save()
+        yesterday=self.day-timedelta(days=1)
+        response=self.client.get("/api/v1/flocks/daily/summary/",{"day":str(yesterday)})
+        self.assertEqual(response.status_code,200)
+        self.assertEqual(response.json()["rows"][0]["version"],0)
+        self.assertEqual(response.json()["rows"][0]["start_count"],100)
+    def test_disabled_worker_and_foreign_lot(self):
+        from accounts.models import FarmWorker
+        user=get_user_model().objects.create_user(username="worker2")
+        worker=FarmWorker.objects.create(user=user,exploitation=self.exploitation)
+        self.client.force_login(user)
+        other=get_user_model().objects.create_user(username="other-worker-test")
+        e=Exploitation.objects.create(owner=other,name="Other")
+        f=Farm.objects.create(exploitation=e,name="F2")
+        h=House.objects.create(farm=f,name="P2",capacity=100)
+        l=Flock.objects.create(house=h,kind="chair",arrival_date=self.day,initial_count=10,living_count=10)
+        self.assertEqual(self.save(lot_id=l.pk).status_code,404)
+        worker.active=False
+        worker.save()
+        self.assertEqual(self.save().status_code,403)
