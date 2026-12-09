@@ -1,25 +1,7 @@
-import {useEffect,useState} from 'react'
-import {ArrowLeft,ShieldCheck,Download,RefreshCw} from 'lucide-react'
+import {ArrowLeft,ShieldCheck,RefreshCw} from 'lucide-react'
 import type {Account} from './auth'
 import {PaymentContact} from './PaymentContact'
-type InstallEvent=Event&{prompt:()=>Promise<void>;userChoice:Promise<{outcome:string}>}
-export function InstallPanel({compact=false}:{compact?:boolean}){
- const [prompt,setPrompt]=useState<InstallEvent|null>(null)
- const [installed,setInstalled]=useState(()=>window.matchMedia('(display-mode: standalone)').matches||Boolean((navigator as Navigator&{standalone?:boolean}).standalone))
- const [help,setHelp]=useState(false)
- useEffect(()=>{
-  const install=(event:Event)=>{event.preventDefault();setPrompt(event as InstallEvent)}
-  const done=()=>{setInstalled(true);setPrompt(null);setHelp(false)}
-  window.addEventListener('beforeinstallprompt',install);window.addEventListener('appinstalled',done)
-  return()=>{window.removeEventListener('beforeinstallprompt',install);window.removeEventListener('appinstalled',done)}
- },[])
- if(installed)return null
- async function install(){
-  if(!prompt){setHelp(v=>!v);return}
-  try{await prompt.prompt();const result=await prompt.userChoice;if(result.outcome==='accepted')setInstalled(true)}catch{setHelp(true)}finally{setPrompt(null)}
- }
- return <div className={'install-panel '+(compact?'compact':'')}><button type="button" className="secondary-action" onClick={()=>void install()}><Download size={18}/> Installer l’application</button>{help&&<p className="report-note">Sur iPhone : Safari → Partager → Sur l’écran d’accueil. Sur Android ou PC : menu du navigateur → Installer ou Ajouter à l’écran d’accueil. Une connexion est nécessaire pour utiliser vos données.</p>}</div>
-}
+export {InstallPanel} from './InstallCenter'
 export function SubscriptionPanel({user,onBack,onRefresh}:{user:Account;onBack:()=>void;onRefresh:()=>Promise<void>}){
  const s=user.exploitation.subscription
  const labels={trial:'Essai gratuit',monthly:'Mensuel',annual:'Annuel'}

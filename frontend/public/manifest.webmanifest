@@ -21,5 +21,6 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "description": "Gestion avicole au Mali : lots, production, couvoir, ventes et rapports."
 }
