@@ -141,3 +141,7 @@ class FinanceTests(TestCase):
         from .finance import sold_birds
         self.assertEqual(sold_birds(self.lot),40)
         self.assertEqual(self.daily(losses=1).json()["end_count"],59)
+        report=self.client.get("/api/v1/flocks/reports/production/",{"start":str(self.day),"end":str(self.day)}).json()
+        self.assertEqual(report["totals"]["sold"],40)
+        self.assertEqual(report["totals"]["closing"],59)
+        self.assertEqual(report["days"][0]["sold"],40)
