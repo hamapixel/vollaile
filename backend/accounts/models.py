@@ -29,3 +29,22 @@ class Exploitation(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class CommercialPlan(models.Model):
+    code = models.CharField(max_length=16, primary_key=True)
+    price = models.PositiveIntegerField(null=True, blank=True)
+
+
+class SubscriptionDeposit(models.Model):
+    exploitation = models.ForeignKey(Exploitation,on_delete=models.PROTECT,related_name="deposits")
+    operator = models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT)
+    plan = models.CharField(max_length=16)
+    amount = models.PositiveIntegerField()
+    method = models.CharField(max_length=16)
+    reference = models.CharField(max_length=100)
+    access_until = models.DateField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["method","reference"],name="unique_subscription_deposit_reference")]
