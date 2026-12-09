@@ -16,7 +16,7 @@ export async function platform<T>(path:string,data?:object,token?:string):Promis
  return json as T
 }
 export function usePlans(){
- const [plans,setPlans]=useState<Plan[]>([{code:'monthly',name:'Mensuel',price:null},{code:'annual',name:'Annuel',price:null}])
+ const [plans,setPlans]=useState<Plan[]>([{code:'monthly',name:'PRO Mensuel',price:null},{code:'annual',name:'PRO Annuel',price:null}])
  useEffect(()=>{let active=true;platform<{plans:Plan[]}>('plans').then(r=>{if(active)setPlans(r.plans)}).catch(()=>{});return()=>{active=false}},[])
  return plans
 }

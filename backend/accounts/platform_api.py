@@ -16,7 +16,7 @@ from .models import Exploitation, CommercialPlan, SubscriptionDeposit
 from .views import failure, body, limited, phone_number, ACTIVITIES
 
 User=get_user_model()
-PLANS={"monthly":"Mensuel","annual":"Annuel"}
+PLANS={"monthly":"PRO Mensuel","annual":"PRO Annuel"}
 METHODS={"orange","moov","wave","cash","bank"}
 
 def guard(fn):

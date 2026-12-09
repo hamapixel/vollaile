@@ -12,3 +12,5 @@
 @media(max-width:1000px){.land-footer-grid{grid-template-columns:1fr 1fr}.land-header-cta{display:none}}
 @media(max-width:760px){.land-hatch-grid{grid-template-columns:1fr}.land-hatch-photo{aspect-ratio:16/9}.land-footer-grid{grid-template-columns:1fr 1fr}.land-footer-grid>div:last-child{grid-column:1/-1}.land-links{gap:0}}
 @media(prefers-reduced-motion:reduce){.faq-answer,.faq-toggle{transition:none!important}}
+
+.land-plans{align-items:start}.land-plan li{align-items:flex-start}.land-plan li svg{flex:none}.land-plan h3{overflow-wrap:anywhere}

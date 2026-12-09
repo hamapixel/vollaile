@@ -72,3 +72,8 @@ class PlatformApiTests(TestCase):
         self.assertEqual(r.json()["received"],5000)
         self.assertEqual(r.json()["count"],1)
         self.assertEqual([d["reference"] for d in r.json()["deposits"]],["TEST-A"])
+
+    def test_pro_offer_names(self):
+        self.client.logout()
+        plans=self.client.get("/api/v1/platform/plans/").json()["plans"]
+        self.assertEqual([(p["code"],p["name"]) for p in plans],[("monthly","PRO Mensuel"),("annual","PRO Annuel")])
