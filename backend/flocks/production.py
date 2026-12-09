@@ -1,11 +1,11 @@
 from datetime import date
-from django.db.models import Sum
+from django.db.models import Sum, F, Q, OuterRef, Subquery
 from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 from accounts.views import failure
-from .models import Flock, House, Farm, StockItem, DailyRecord, DailyRevision
+from .models import Flock, House, Farm, StockItem, DailyRecord, DailyRevision, Sale
 from .views import worker_scoped, mutation, integer, string, farm_data, house_data, flock_data
 from .inventory import feed_changes, apply_movement, item_data
 from .finance import sold_birds, check_daily_ledger
@@ -158,10 +158,30 @@ def daily_summary(request,exploitation):
     except (ValueError,TypeError):
         return failure("Date invalide.")
     lots=Flock.objects.filter(house__farm__exploitation=exploitation,arrival_date__lte=day).select_related("house__farm").order_by("-id")
+    # Batch the ledger totals and the latest author instead of querying every lot individually.
+    records=DailyRecord.objects.filter(flock__in=lots.order_by())
+    losses={r["flock_id"]:r["total"] for r in records.filter(day__lt=day).values("flock_id").annotate(total=Sum("losses"))}
+    sale_rows=Sale.objects.filter(flock__in=lots.order_by(),product="bird",day__lte=day).values("flock_id").annotate(
+        before=Sum(F("quantity")*F("pack_size"),filter=Q(day__lt=day)),
+        today=Sum(F("quantity")*F("pack_size"),filter=Q(day=day)))
+    sales={r["flock_id"]:r for r in sale_rows}
+    revision=DailyRevision.objects.filter(record_id=OuterRef("pk")).order_by("-version")
+    current={r.flock_id:r for r in records.filter(day=day).annotate(
+        author_name=Subquery(revision.values("actor__first_name")[:1]),
+        author_login=Subquery(revision.values("actor__username")[:1]))}
     rows=[]
     for lot in lots:
-        r=day_data(lot,day)
-        if r["start_count"]==0 and not r["version"]:
+        record=current.get(lot.pk)
+        sale=sales.get(lot.pk,{})
+        start=lot.initial_count-(losses.get(lot.pk) or 0)-(sale.get("before") or 0)
+        if start==0 and record is None:
             continue
+        r=record_data(record) if record else {
+            "day":day.isoformat(),"version":0,"eggs":0,"broken":0,"feed_grams":0,"losses":0,
+            "weighed_count":0,"weighed_grams":0,"notes":"","feed_item_id":None,"saleable_eggs":0,"average_weight_grams":None}
+        sold=sale.get("today") or 0
+        r.update(author=(record.author_name or record.author_login) if record else None,
+                 start_count=start,sold_count=sold,end_count=start-r["losses"]-sold,
+                 laying_rate=round(r["eggs"]/start*100,2) if start and lot.kind=="pondeuses" else None)
         rows.append({"lot_id":lot.pk,"reference":lot.reference,"kind":lot.kind,"strain":lot.strain,"farm":lot.house.farm.name,"house":lot.house.name,**r})
     return JsonResponse({"day":day.isoformat(),"rows":rows})
