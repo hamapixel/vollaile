@@ -1,7 +1,7 @@
 from functools import wraps
 from datetime import date
 from django.contrib.auth import authenticate, login, logout, get_user_model
-from django.contrib.auth.password_validation import validate_password
+from .passwords import validate_client_password
 from django.contrib.admin.models import LogEntry, ADDITION, CHANGE
 from django.core.exceptions import ValidationError
 from django.db import transaction, IntegrityError
@@ -98,7 +98,7 @@ def create_company(request):
         return failure("Vérifiez les informations.")
     candidate=User(username=phone,first_name=owner.strip())
     try:
-        validate_password(password,candidate)
+        validate_client_password(password,candidate)
         with transaction.atomic():
             u=User.objects.create_user(username=phone,first_name=owner.strip(),password=password)
             e=Exploitation.objects.create(owner=u,name=name.strip(),locality=locality.strip(),activities=sorted(set(activities)))
