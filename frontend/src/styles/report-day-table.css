@@ -1,0 +1,34 @@
+/* Responsive daily report: no horizontal swipe needed on phones. */
+.report-day-layout{min-width:0;max-width:100%}
+.report-day-mobile{display:none}
+.report-day-desktop table tbody th{font-weight:500}
+@media screen and (max-width:600px){
+ .report-day-layout .report-day-desktop{display:none}
+ .report-day-layout .report-day-mobile{display:grid;gap:8px;min-width:0}
+ .report-day-card{min-width:0;max-width:100%;border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--surface)}
+ .report-day-card h4{margin:0 0 8px;color:var(--green);font-size:.85rem;line-height:1.35;overflow-wrap:anywhere}
+ .report-day-card dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0}
+ .report-day-card dl>div{min-width:0;display:grid;align-content:start;gap:3px;padding:7px;background:var(--bg);border-radius:7px}
+ .report-day-card dt{color:var(--muted);font-size:.72rem;line-height:1.35;overflow-wrap:anywhere}
+ .report-day-card dd{margin:0;color:var(--ink);font-size:.85rem;font-weight:700;line-height:1.35;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+ .report-day-total{border-color:var(--green)}
+ .app .reports-workspace,.app .production-report,.app .finance-period-report{min-width:0;max-width:100%}
+ .app .production-report,.app .finance-period-report{padding:11px}
+ .app .production-report .report-lines>div,.app .finance-period-report .report-lines>div,.app .finance-lot-report .finance-line{min-width:0}
+ .app .production-report .report-lines strong,.app .finance-period-report .report-lines strong,.app .finance-lot-report .finance-line strong{max-width:55%;flex-shrink:1;overflow-wrap:anywhere}
+ .app .finance-lot-report .finance-line span{min-width:0;overflow-wrap:anywhere}
+ .app .finance-print-tools{display:flex;flex-wrap:wrap;gap:7px}
+ .app .finance-print-tools label{flex:1 0 100%;min-width:0}
+ .app .finance-print-tools .secondary-action{flex:1 1 0;min-width:0;min-height:44px;white-space:nowrap;overflow-wrap:normal;font-size:.82rem}
+ .app .finance-print-tools .secondary-action svg{flex:none}
+}
+@media screen and (max-width:340px){
+ .report-day-card{padding:8px}
+ .report-day-card dl{gap:5px}
+ .report-day-card dl>div{padding:6px}
+}
+@media print{
+ .report-day-layout .report-day-mobile{display:none!important}
+ .report-day-layout .report-day-desktop{display:block!important;overflow:visible}
+ .report-day-layout .report-day-desktop table{min-width:0;width:100%}
+}
