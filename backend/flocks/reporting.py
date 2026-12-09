@@ -34,12 +34,12 @@ def production_report(request,e):
     for lot in lots.filter(arrival_date__lte=end).order_by("id"):
         records=lot.daily_records
         birds=lot.sales.filter(product="bird")
-        opening=0 if lot.arrival_date>=start else lot.initial_count-total(records.filter(day__lt=start),"losses")-total(birds.filter(day__lt=start),"quantity")
+        opening=0 if lot.arrival_date>=start else lot.initial_count-total(records.filter(day__lt=start),"losses")-total(birds.filter(day__lt=start),F("quantity")*F("pack_size"))
         arrivals=lot.initial_count if lot.arrival_date>=start else 0
         period=records.filter(day__range=(start,end))
         a=period.aggregate(**{k:Sum(k) for k in ("losses","eggs","broken","feed_grams","weighed_count","weighed_grams")})
         a={k:v or 0 for k,v in a.items()}
-        sold=total(birds.filter(day__range=(start,end)),"quantity")
+        sold=total(birds.filter(day__range=(start,end)),F("quantity")*F("pack_size"))
         closing=opening+arrivals-a["losses"]-sold
         row={"id":lot.pk,"reference":lot.reference,"kind":lot.kind,"farm":lot.house.farm.name,"house":lot.house.name,
              "opening":opening,"arrivals":arrivals,"closing":closing,"sold":sold,"recorded_days":period.count(),
@@ -53,7 +53,7 @@ def production_report(request,e):
             bucket=days.setdefault(d,{"eggs":0,"broken":0,"feed_grams":0,"losses":0,"sold":0})
             for k,v in record.items():
                 bucket[k]+=v
-        for sale in birds.filter(day__range=(start,end)).order_by().values("day").annotate(n=Sum("quantity")):
+        for sale in birds.filter(day__range=(start,end)).order_by().values("day").annotate(n=Sum(F("quantity")*F("pack_size"))):
             bucket=days.setdefault(sale["day"].isoformat(),{"eggs":0,"broken":0,"feed_grams":0,"losses":0,"sold":0})
             bucket["sold"]+=sale["n"]
     totals["saleable_eggs"]=totals["eggs"]-totals["broken"]

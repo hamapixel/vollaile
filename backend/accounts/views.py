@@ -16,7 +16,7 @@ from django.views.decorators.http import require_GET, require_POST
 from .models import Exploitation
 
 User = get_user_model()
-ACTIVITIES = {"chair", "pondeuses", "couvoir"}
+ACTIVITIES = {"chair", "pondeuses", "couvoir", "poussins"}
 
 
 def failure(message, status=400):

@@ -15,7 +15,7 @@ export async function flockRequest<T>(path:string, data?:object,token?:string):P
 
 export function cycleStatus(l:Pick<Flock,'kind'|'age_days'|'sale_age'|'living_count'>){
  if(l.living_count===0)return 'Lot sans volailles restantes'
- if(l.kind==='poussins')return 'Destination à définir'
+ if(l.kind==='poussins')return 'Revente directe ou orientation facultative'
  if(l.kind!=='chair')return ''
  if(l.sale_age==null)return 'Âge de vente non défini'
  const remaining=l.sale_age-l.age_days

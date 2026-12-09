@@ -107,3 +107,37 @@ class FinanceTests(TestCase):
         r=self.client.get("/api/v1/flocks/finance/report/",{"start":str(self.day),"end":str(self.day)}).json()
         self.assertEqual(r["revenue"],0)
         self.assertEqual(r["lots"],[])
+
+    def test_chick_carton_and_unit_ledger(self):
+        self.lot.kind="poussins"
+        self.lot.strain="Sasso"
+        self.lot.save()
+        result=self.sell(unit="carton",quantity=2,pack_size=30,unit_price=12000,initial_paid=24000)
+        self.assertEqual(result.status_code,201)
+        self.assertEqual(result.json()["strain"],"Sasso")
+        self.assertEqual(self.sell(unit="carton",quantity=2,pack_size=30,unit_price=12000,initial_paid=24000).status_code,200)
+        self.assertEqual(self.sell(request_id=str(uuid4()),quantity=5,unit_price=500,initial_paid=2500).status_code,201)
+        record=self.daily(losses=2)
+        self.assertEqual(record.status_code,201)
+        self.assertEqual(record.json()["sold_count"],65)
+        self.assertEqual(record.json()["end_count"],33)
+        self.lot.refresh_from_db()
+        self.assertEqual(self.lot.living_count,33)
+        lot=self.client.get("/api/v1/flocks/finance/").json()["lots"][0]
+        self.assertEqual((lot["sold_count"],lot["losses"],lot["living_count"]),(65,2,33))
+    def test_chick_carton_stock_limit_and_kind(self):
+        p=dict(unit="carton",quantity=2,pack_size=60,unit_price=1000,initial_paid=2000)
+        self.assertEqual(self.sell(**p).status_code,400)
+        self.lot.kind="poussins"
+        self.lot.strain="Cobb 500"
+        self.lot.save()
+        self.assertEqual(self.sell(**p).status_code,409)
+        self.assertFalse(Sale.objects.exists())
+    def test_chick_carton_report_counts_individuals(self):
+        self.lot.kind="poussins"
+        self.lot.strain="Cobb 500"
+        self.lot.save()
+        self.assertEqual(self.sell(unit="carton",quantity=2,pack_size=20,unit_price=5000,initial_paid=10000).status_code,201)
+        from .finance import sold_birds
+        self.assertEqual(sold_birds(self.lot),40)
+        self.assertEqual(self.daily(losses=1).json()["end_count"],59)
