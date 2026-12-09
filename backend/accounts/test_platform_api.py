@@ -53,3 +53,22 @@ class PlatformApiTests(TestCase):
         self.assertEqual(self.post("login",{"username":self.owner.username,"password":"Secure!Owner457"}).status_code,401)
         self.assertEqual(self.post("login",{"username":self.admin.username,"password":"Secure!Platform457"}).status_code,200)
         self.assertEqual(self.client.get("/api/v1/platform/session/").json()["admin"],self.admin.username)
+
+    def test_company_detail_is_private(self):
+        url=f"/api/v1/platform/companies/{self.e.pk}/"
+        self.client.force_login(self.owner)
+        self.assertEqual(self.client.get(url).status_code,403)
+        self.client.logout()
+        self.assertEqual(self.client.get(url).status_code,403)
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get("/api/v1/platform/companies/999999/").status_code,404)
+    def test_company_detail_deposits_are_scoped(self):
+        other=get_user_model().objects.create_user(username="+22370000009")
+        b=Exploitation.objects.create(owner=other,name="Other")
+        for e,amount,ref in [(self.e,5000,"TEST-A"),(b,8000,"TEST-B")]:
+            SubscriptionDeposit.objects.create(exploitation=e,operator=self.admin,plan="monthly",amount=amount,method="cash",reference=ref,access_until=timezone.localdate())
+        r=self.client.get(f"/api/v1/platform/companies/{self.e.pk}/")
+        self.assertEqual(r.status_code,200)
+        self.assertEqual(r.json()["received"],5000)
+        self.assertEqual(r.json()["count"],1)
+        self.assertEqual([d["reference"] for d in r.json()["deposits"]],["TEST-A"])

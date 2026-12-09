@@ -2,6 +2,7 @@ import {useEffect,useState} from 'react'
 export type Plan={code:'monthly'|'annual';name:string;price:number|null}
 export type Company={id:number;name:string;owner:string;phone:string;locality:string;activities:string[];plan:string;status:string;until:string;suspended:boolean}
 export type Deposit={id:number;company:string;plan:string;amount:number;method:string;reference:string;until:string;day:string}
+export type CompanyDetail={company:Company;received:number;count:number;deposits:Deposit[]}
 export type PlatformData={companies:Company[];plans:Plan[];deposits:Deposit[];received:number}
 export type PlatformSession={admin:string|null;csrfToken:string}
 export const fmtMoney=(v:number)=>v.toLocaleString('fr-FR')+' FCFA'

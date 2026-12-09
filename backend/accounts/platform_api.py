@@ -165,3 +165,14 @@ def change_access(request,pk):
     except IntegrityError:
         return failure("Cette référence de dépôt est déjà enregistrée.",409)
     return JsonResponse(company(e))
+
+@never_cache
+@require_GET
+@guard
+def company_detail(request,pk):
+    e=Exploitation.objects.select_related("owner").filter(pk=pk).first()
+    if not e:
+        return failure("Exploitation introuvable.",404)
+    deposits=SubscriptionDeposit.objects.filter(exploitation=e).order_by("-id")
+    totals=deposits.aggregate(total=Sum("amount"))
+    return JsonResponse({"company":company(e),"received":totals["total"] or 0,"count":deposits.count(),"deposits":[{"id":d.pk,"company":e.name,"plan":d.plan,"amount":d.amount,"method":d.method,"reference":d.reference,"until":d.access_until.isoformat(),"day":timezone.localtime(d.created_at).date().isoformat()} for d in deposits[:100]]})
