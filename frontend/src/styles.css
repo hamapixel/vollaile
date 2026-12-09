@@ -217,3 +217,66 @@
 .app .farm-card small,.app .daily-history small{line-height:1.45}
 .app .daily-selector label:first-child select{text-overflow:ellipsis}
 @media screen and (max-width:480px){.app .daily-selector{grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:10px}.app .daily-selector input,.app .daily-selector select{min-height:44px}.app .daily-report .report-lines>div{padding-block:4px}.app .report-heading .report-status{flex-shrink:0;font-size:.65rem}.app .compact-actions button{min-width:0;white-space:normal;line-height:1.3}}
+
+
+/* Compact mobile workspace. Screen only: preserve receipt/report print layout. */
+@media screen and (max-width:760px){
+ .app:not(.document-preview-open){padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+ .app main{padding:12px 14px;min-width:0}
+ .app .workspace-hero{padding:max(7px,env(safe-area-inset-top)) 14px 9px}
+ .app .workspace-hero .brand{gap:7px}
+ .app .workspace-hero .brand strong{font-size:1.04rem}
+ .app .workspace-hero .brand>svg{width:32px;height:32px}
+ .app .workspace-hero .tools{gap:5px}
+ .app .workspace-hero .tools button{width:44px;height:44px;padding:7px}
+ .app .workspace-hero .workspace-heading{margin-top:5px;padding-top:6px;gap:7px}
+ .app .workspace-hero .workspace-heading h1{font-size:1.12rem}
+ .app .workspace-hero .workspace-heading .scope{padding:5px 8px;font-size:.72rem}
+ .app h2{font-size:1.05rem;line-height:1.35}
+ .app .primary,.app .secondary-action{min-height:44px;padding:9px 11px;gap:7px;font-size:.85rem;line-height:1.3;border-radius:10px;white-space:normal;overflow-wrap:anywhere}
+ .app .primary{margin-block:12px}
+ .app .primary svg,.app .secondary-action svg{width:18px;height:18px;flex:none}
+ .app .metrics,.app .finance-summary{gap:8px}
+ .app .metric{padding:12px;border-radius:12px;gap:6px}
+ .app .metric strong{font-size:clamp(1.1rem,4.9vw,1.5rem)}
+ .app .metric span{font-size:.8rem}
+ .app .metric>svg{width:22px;height:22px}
+ .app .finance-summary .metric{min-height:78px}
+ .app .finance-summary .metric strong{font-size:clamp(.95rem,4.3vw,1.25rem)}
+ .app .farm-form-panel{padding:12px;border-radius:13px}
+ .app .farm-form,.app .auth-form{gap:10px}
+ .app .farm-form label,.app .auth-form>label{gap:5px;font-size:.83rem}
+ .app .farm-form input:not([type=checkbox]):not([type=radio]),.app .farm-form select,.app .auth-form input:not([type=checkbox]):not([type=radio]){min-height:44px;padding:8px 10px;font-size:16px;border-radius:10px;max-width:100%}
+ .app .auth-form .phone-input,.app .auth-form .password-input{min-height:46px;border-radius:10px}
+ .app .auth-form .phone-input input,.app .auth-form .password-input input{border-radius:0}
+ .app .farm-tabs{gap:3px;padding:3px;border-radius:11px}
+ .app .farm-tabs button{min-height:44px;font-size:.76rem;padding:5px 3px;overflow-wrap:anywhere}
+ .app .farm-search{padding-inline:10px}
+ .app .farm-search input{min-height:44px;font-size:16px}
+ .app .daily-field{min-height:52px;padding:6px 9px;margin-bottom:7px}
+ .app .daily-field label{font-size:.83rem}
+ .app .daily-field .stepper button{min-height:44px}
+ .app .daily-save-bar{bottom:calc(66px + env(safe-area-inset-bottom));padding:5px 0}
+ .app .daily-save-bar .primary,.app .report-actions .primary{margin:0}
+ .app .farm-card,.app .farm-card.lot-card{padding:11px}
+ .app .lot-card-actions button{padding:7px;min-height:44px;font-size:.77rem}
+ .app .empty-state{padding:16px;margin:12px 0}
+ .app .error{padding:10px;font-size:.85rem;line-height:1.4}
+ .app>nav{padding:5px 6px calc(5px + env(safe-area-inset-bottom));gap:3px}
+ .app>nav button{min-height:50px;font-size:.71rem;gap:3px}
+ .app>nav button svg{width:22px;height:22px}
+ .app.auth-app{padding-bottom:0}
+ .app.auth-app .auth-hero{padding:12px 16px 27px;padding-top:max(12px,env(safe-area-inset-top))}
+ .app.auth-app .auth-main{padding:18px 16px max(18px,env(safe-area-inset-bottom))}
+ .app .auth-heading{margin-bottom:13px}
+ .app .auth-form .primary{margin:4px 0 0;min-height:44px}
+ .app .auth-demo{min-height:44px}
+ .app .auth-switch{margin-top:8px}
+ .app .document-preview-toolbar{gap:6px}
+ .app .document-preview-toolbar button{min-height:44px}
+}
+@media screen and (max-width:350px){
+ .app main{padding-inline:10px}
+ .app .workspace-hero{padding-inline:10px}
+ .app .farm-tabs button{font-size:.7rem}
+}

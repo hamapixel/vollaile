@@ -27,7 +27,7 @@ export function InstallPanel({compact=false,variant='default'}:{compact?:boolean
  const {installed}=useSyncExternalStore(subscribe,snapshot)
  if(installed&&variant==='default')return null
  if(variant==='footer')return <button className="install-footer-trigger" type="button" onClick={()=>show?.()}>Installer l’application</button>
- if(variant==='hero')return <button className="land-btn land-outline" type="button" onClick={()=>show?.()}><Download size={19}/> Installer l’application</button>
+ if(variant==='hero')return <button className="land-btn land-outline" type="button" onClick={()=>show?.()}><Download size={19}/> Installer</button>
  return <div className={'install-panel '+(compact?'compact':'')}><button type="button" className="secondary-action" onClick={()=>show?.()}><Download size={18}/> Installer l’application</button></div>
 }
 const platforms=[{id:'android',label:'Android',Icon:Smartphone},{id:'ios',label:'iPhone / iPad',Icon:Smartphone},{id:'desktop',label:'PC / Mac',Icon:Monitor}] as const

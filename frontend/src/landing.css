@@ -14,3 +14,80 @@
 @media(prefers-reduced-motion:reduce){.faq-answer,.faq-toggle{transition:none!important}}
 
 .land-plans{align-items:start}.land-plan li{align-items:flex-start}.land-plan li svg{flex:none}.land-plan h3{overflow-wrap:anywhere}
+
+
+/* Final mobile density pass: compact, readable controls without shrinking touch targets. */
+@media screen and (max-width:760px){
+ .landing .land-container{width:calc(100% - 28px)}
+ .landing .land-nav{min-height:56px;gap:8px}
+ .landing .land-brand{gap:7px;font-size:1.04rem;min-width:0}
+ .landing .land-brand-icon{width:36px;height:36px;border-radius:10px;flex:none}
+ .landing .land-brand-icon svg{width:22px;height:22px}
+ .landing .land-brand small{font-size:.5rem;letter-spacing:.045em;margin-top:3px}
+ .landing .land-login{font-size:.8rem;display:inline-flex;align-items:center;min-height:44px}
+ .landing .land-menu{width:44px;height:44px;flex:none}
+ .landing .land-menu svg{width:21px;height:21px}
+ .landing .land-header-actions{gap:5px;flex:none}
+ .landing .land-hero{padding-block:23px 28px;gap:18px}
+ .landing .land-hero h1{font-size:clamp(2rem,8.5vw,2.8rem);line-height:1.06;margin:10px 0 12px}
+ .landing .land-hero-copy>p{font-size:.94rem;line-height:1.55;margin-bottom:16px}
+ .landing .land-eyebrow{font-size:.61rem;letter-spacing:.08em}
+ .landing .land-cta-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+ .landing .land-cta-row .land-btn,.landing .land-cta-row button.land-btn{min-width:0;min-height:44px;padding:8px 9px;font-size:.82rem;line-height:1.2;gap:6px;border-radius:10px}
+ .landing .land-btn{min-height:44px;padding:9px 12px;font-size:.83rem;gap:6px}
+ .landing .land-btn svg{width:17px;height:17px;flex:none}
+ .landing .land-assurances{font-size:.72rem;gap:6px 10px;margin-top:12px}
+ .landing .land-hero-art{padding:10px 7px 20px;max-width:460px}
+ .landing .land-photo-main{aspect-ratio:1.5;border-radius:19px}
+ .landing .land-float{padding:8px;gap:6px;border-radius:10px;max-width:76%}
+ .landing .land-float strong{font-size:.75rem}
+ .landing .land-float small{font-size:.63rem}
+ .landing .land-float-bottom img{width:39px;height:34px}
+ .landing .land-photo-caption{padding:28px 10px 12px;font-size:.72rem}
+ .landing .land-motion{top:16px;right:13px;min-height:44px;padding:5px 8px}
+ .landing .land-strip>.land-container{padding-block:12px;gap:9px}
+ .landing .land-strip span{font-size:.73rem;gap:6px}
+ .landing .land-section{padding-block:30px;scroll-margin-top:65px}
+ .landing .land-section-head{margin-bottom:18px}
+ .landing h2{font-size:clamp(1.35rem,5.6vw,1.75rem);line-height:1.2}
+ .landing .land-section-head h2{margin:7px 0}
+ .landing .land-section-head p{font-size:.85rem;line-height:1.5}
+ .landing .land-features article,.landing .land-plan{padding:12px;border-radius:12px}
+ .landing .land-feature-icon{width:36px;height:36px;margin-bottom:8px}
+ .landing .land-feature-icon svg{width:19px;height:19px}
+ .landing .land-features h3{font-size:.86rem;margin-bottom:5px}
+ .landing .land-features p{font-size:.78rem;line-height:1.5}
+ .landing .land-story,.landing .land-install{gap:18px}
+ .landing .land-story-photo>img:first-child{height:180px}
+ .landing .land-story-eggs{height:90px}
+ .landing .land-steps{gap:12px}
+ .landing .land-steps article>span{width:30px;height:30px}
+ .landing .land-story h2,.landing .land-install h2{margin:7px 0 15px}
+ .landing .land-hatch-grid{gap:10px}
+ .landing .land-hatch-grid article>div:last-child{padding:12px}
+ .landing .land-install{padding:18px;border-radius:17px}
+ .landing .land-install>.land-phone{max-width:190px}
+ .landing .land-install .install-panel .secondary-action{min-height:44px;font-size:.83rem;padding:8px 12px}
+ .landing .land-platforms{gap:6px;margin:12px 0}
+ .landing .land-plan h3{margin-bottom:8px}
+ .landing .land-plan ul{margin:9px 0;padding:10px 0;gap:7px}
+ .landing .land-plan>strong{font-size:1.35rem}
+ .landing .land-faq-list{gap:7px}
+ .landing .land-faq-item>button{min-height:44px;padding:10px 12px;font-size:.82rem;gap:8px}
+ .landing .faq-toggle{width:25px;height:25px}
+ .landing .faq-answer p{padding:0 12px 12px;font-size:.82rem}
+ .landing .land-final{padding:18px;margin-bottom:26px;gap:12px;border-radius:15px}
+ .landing .land-footer{padding:26px 0 16px}
+ .landing .land-footer-grid{gap:16px 12px}
+ .landing .land-footer-grid p{font-size:.8rem;margin:9px 0}
+ .landing .land-footer-grid h3{font-size:.85rem;margin-bottom:6px}
+ .landing .land-footer-grid a,.landing .install-footer-trigger{font-size:.8rem;overflow-wrap:anywhere}
+ .landing .land-footer-bottom{margin-top:18px;padding-top:12px;gap:10px}
+}
+@media screen and (max-width:350px){
+ .landing .land-container{width:calc(100% - 20px)}
+ .landing .land-brand small{font-size:.44rem}
+ .landing .land-brand-icon{width:32px;height:32px}
+ .landing .land-login{font-size:.74rem}
+ .landing .land-cta-row{grid-template-columns:1fr}
+}

@@ -12,3 +12,24 @@
 .sa-sidebar nav button svg{flex:none}.sa-detail-button:disabled{opacity:.5}.sa-panel form>.sa-primary{width:100%}.sa-panel form fieldset{min-width:0}.sa-panel form fieldset legend{font-weight:700}.sa-header>div{min-width:0}.sa-header h1{overflow-wrap:anywhere}.sa-admin{white-space:nowrap}.sa-panel input[type=date]{max-width:100%;appearance:auto}.sa-account-menu button:focus-visible,.sa-account-menu a:focus-visible{outline:2px solid #096047;outline-offset:2px}
 
 .sa-common-features{margin-top:18px;padding:16px;border:1px solid #dce4dc;border-radius:12px;background:#f5f7f2}.sa-common-features>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sa-common-features span{display:flex;align-items:center;gap:7px;font-size:13px}.sa-common-features svg{color:#096047;flex:none}.sa-common-features p{margin-bottom:0;font-size:12px}@media(max-width:760px){.sa-common-features>div{grid-template-columns:1fr}}
+
+
+@media screen and (max-width:760px){
+ .sa .sa-main{padding:10px}
+ .sa .sa-panel{padding:11px;margin-bottom:10px}
+ .sa .sa-panel h2{font-size:16px}
+ .sa .sa-metrics{gap:7px;margin-bottom:11px}
+ .sa .sa-metrics article{padding:10px;gap:6px}
+ .sa .sa-metric-icon{width:30px;height:30px}
+ .sa .sa-metrics strong{font-size:19px}
+ .sa .sa-primary,.sa .sa-secondary,.sa .sa-detail-button,.sa .sa-pages button{padding:8px 10px;min-height:44px;font-size:13px;line-height:1.3;min-width:0;overflow-wrap:anywhere}
+ .sa form{gap:10px}
+ .sa label{gap:5px;font-size:13px}
+ .sa input:not([type=checkbox]):not([type=radio]),.sa select{min-height:44px;font-size:16px;padding:8px 10px}
+ .sa .sa-search input{padding-inline:3px}
+ .sa .sa-detail-tabs button{min-height:48px}
+ .sa .sa-detail-hero{margin:8px 0 12px}
+ .sa .sa-bottom-nav button{min-height:50px;gap:3px}
+ .sa .sa-shell{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+ .sa .sa-common-features{padding:11px;margin-top:12px}
+}
