@@ -13,7 +13,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
-from .models import Exploitation, FarmWorker
+from .models import Exploitation, FarmWorker, trial_end
 
 User = get_user_model()
 ACTIVITIES = {"chair", "pondeuses", "couvoir", "poussins"}
@@ -124,7 +124,7 @@ def register(request):
     try:
         with transaction.atomic():
             user = User.objects.create_user(username=phone, first_name=name.strip(), password=password)
-            Exploitation.objects.create(owner=user, name=farm_name.strip(), locality=locality.strip(), activities=sorted(set(activities)))
+            Exploitation.objects.create(owner=user, name=farm_name.strip(), locality=locality.strip(), activities=sorted(set(activities)), subscription_plan="trial", access_until=trial_end(), suspended=False)
     except IntegrityError:
         return failure("Impossible de créer ce compte. Vérifiez vos informations ou connectez-vous.", 409)
     login(request, user)
