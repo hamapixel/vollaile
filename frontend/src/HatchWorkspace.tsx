@@ -1,3 +1,4 @@
+import {createRequestId} from './requestId'
 import {shortReference,formatRate} from './displayFormat'
 import {notifySuccess} from './successAlert'
 import {useEffect,useState,useRef} from 'react'
@@ -46,7 +47,7 @@ export default function HatchWorkspace({token,user,onBack,onLots}:{token:string;
  }
  useEffect(()=>{void refresh()},[])
  function open(m:Mode){
-  setMode(m);setError('');setTurned(false);requestId.current=crypto.randomUUID()
+  setMode(m);setError('');setTurned(false);requestId.current=''
   setFields({received_date:today(),received:'',rejected:'0',origin:'',strain:'',incubated:batch?String(availableEggs(batch)):'',incubator:'',incubation_date:today(),transfer_date:'',expected_date:'',day:today(),temperature:'',humidity:'',notes:'',viable:'0',clear:'0',dead:'0',contaminated:'0',nonviable:'0',hatch_date:today(),house_id:String(overview?.houses[0]?.id??''),kind:'poussins'})
  }
  function field(key:string,label:string,type='text',required=true){
@@ -60,6 +61,7 @@ export default function HatchWorkspace({token,user,onBack,onLots}:{token:string;
   if(!mode||busy)return
   setBusy(true);setError('')
   try{
+   if(mode==='receive'&&!requestId.current)requestId.current=createRequestId()
    const base={batch_id:batch?.id}
    let payload:object={}
    if(mode==='receive')payload={request_id:requestId.current,received_date:fields.received_date,received:amount('received'),rejected:amount('rejected'),origin:fields.origin,strain:fields.strain}

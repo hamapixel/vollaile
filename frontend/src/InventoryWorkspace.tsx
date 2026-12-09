@@ -1,3 +1,4 @@
+import {createRequestId} from './requestId'
 import {shortReference,lotLabel} from './displayFormat'
 import {notifySuccess} from './successAlert'
 import {useEffect,useState,useRef} from 'react'
@@ -34,12 +35,13 @@ export default function InventoryWorkspace({page,token,onBack}:{page:'Stocks'|'V
    try{const [s,o,h]=await Promise.all([flockRequest<Stock>('stock'),flockRequest<Overview>('overview'),flockRequest<{tasks:Task[]}>('health')]);setStock(s);setOverview(o);setTasks(h.tasks)}catch(e){setError(e instanceof Error?e.message:'Chargement impossible.')}finally{setLoading(false)}
  }
  useEffect(()=>{void refresh()},[])
- function open(m:Mode,i?:Item,t?:Task){setMode(m);setError('');setName('');setNotes('');setQty('');setThreshold('0');setCategory('feed');setDirection('in');setItem(i??null);setTask(t??null);setHealthItem('0');setDate(today());setLotId(String(overview?.lots[0]?.id??''));requestId.current=crypto.randomUUID()}
+ function open(m:Mode,i?:Item,t?:Task){setMode(m);setError('');setName('');setNotes('');setQty('');setThreshold('0');setCategory('feed');setDirection('in');setItem(i??null);setTask(t??null);setHealthItem('0');setDate(today());setLotId(String(overview?.lots[0]?.id??''));requestId.current=''}
  function amount(v:string,c:Category){if(c==='feed')return kgToGrams(v);return /^\d+$/.test(v)&&Number.isSafeInteger(Number(v))&&Number(v)<=1e12?Number(v):null}
  async function save(){
    if(busy||!mode)return
    setError('');setBusy(true)
    try{
+     if(mode==='move'&&!requestId.current)requestId.current=createRequestId()
      if(mode==='item'){const n=amount(threshold,category);if(n===null)throw Error('Seuil invalide.');await flockRequest('stock/items',{name,category,threshold:n},token)}
      if(mode==='move'&&item){const n=amount(qty,item.category);if(!n)throw Error('Quantité invalide.');await flockRequest('stock/move',{item_id:item.id,delta:direction==='in'?n:-n,notes,request_id:requestId.current},token)}
      if(mode==='task')await flockRequest('health/tasks',{lot_id:Number(lotId),title:name,due_date:date,notes},token)

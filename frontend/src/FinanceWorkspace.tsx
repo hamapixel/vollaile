@@ -1,3 +1,4 @@
+import {createRequestId} from './requestId'
 import {shortReference,lotLabel} from './displayFormat'
 import {notifySuccess} from './successAlert'
 import {DocumentHeader,DocumentFooter,useDocumentPreview} from './documents'
@@ -49,7 +50,7 @@ export default function FinanceWorkspace({token,farmName,commerceOnly=false}:{to
  const paid=payment==='full'?total:payment==='credit'?0:Number(fields.paid)||0
  function change(k:string,v:string){setFields(old=>({...old,[k]:v}))}
  function open(mode:Form,s?:Sale,chickId?:number){
-  setError('');setForm(mode);setSelected(s??null);key.current=crypto.randomUUID();setUnit('unit');setPayment('full');setMethod('cash')
+  setError('');setForm(mode);setSelected(s??null);key.current='';setUnit('unit');setPayment('full');setMethod('cash')
   const first=data?.lots.find(l=>l.kind==='pondeuses'&&l.eggs_available>0)
   const firstBird=data?.lots.find(l=>l.living_count>0)
   setProduct(chickId?'bird':first?'egg':'bird')
@@ -67,6 +68,7 @@ export default function FinanceWorkspace({token,farmName,commerceOnly=false}:{to
   if(!form||busy)return
   setBusy(true);setError('')
   try{
+   if(!key.current)key.current=createRequestId()
    if(form==='sale'){
     if(!lot)throw Error('Choisissez un lot.')
     const weight=unit==='kg'?kgToGrams(fields.weight):0
