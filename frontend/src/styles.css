@@ -202,3 +202,18 @@
 .swal2-timer-progress-bar.aviculture-success-progress{background:#5caa83}
 @media(prefers-reduced-motion:reduce){.swal2-popup.aviculture-success-popup,.swal2-container:has(.aviculture-success-popup){animation:none!important}}
 @media print{.swal2-container{display:none!important}}
+
+/* Compact labels and report typography, without altering stored identifiers. */
+.app .daily-selector>*{min-width:0}
+.app .daily-selector select,.app .daily-selector input{width:100%;min-width:0;font-size:16px}
+.app .daily-selector label{min-width:0}
+.app .report-heading>div:not(.report-symbol){flex:1;min-width:0;overflow-wrap:anywhere}
+.app .report-heading p{font-size:.75rem;line-height:1.4}
+.app .report-lot-name{font-weight:650;color:var(--ink)}
+.app .report-lines>div{min-width:0;gap:10px}
+.app .report-lines dt,.app .report-lines span{min-width:0;overflow-wrap:anywhere}
+.app .report-lines dd,.app .report-lines strong{flex-shrink:0;font-variant-numeric:tabular-nums}
+.app .farm-card>div,.app .chick-stock-row>div,.app .daily-history>div{min-width:0;overflow-wrap:anywhere}
+.app .farm-card small,.app .daily-history small{line-height:1.45}
+.app .daily-selector label:first-child select{text-overflow:ellipsis}
+@media screen and (max-width:480px){.app .daily-selector{grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:10px}.app .daily-selector input,.app .daily-selector select{min-height:44px}.app .daily-report .report-lines>div{padding-block:4px}.app .report-heading .report-status{flex-shrink:0;font-size:.65rem}.app .compact-actions button{min-width:0;white-space:normal;line-height:1.3}}
