@@ -7,3 +7,9 @@ dist/
 .coverage
 *.sqlite3
 .DS_Store
+
+.env.production*
+!.env.production.example
+*.dump
+*.dump.partial
+staticfiles/

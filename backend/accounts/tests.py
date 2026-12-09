@@ -66,3 +66,38 @@ class AuthTests(TestCase):
         for _ in range(10):
             self.assertEqual(self.post("login", {"phone": self.data["phone"], "password": "wrong"}).status_code, 401)
         self.assertEqual(self.post("login", self.data).status_code, 429)
+
+    def test_worker_account_lifecycle(self):
+        response=self.post("register",self.data)
+        token=response.json()["csrfToken"]
+        worker={"name":"Fermier A","phone":"70012345","password":"Suivi!Bamako4827"}
+        r=self.post("workers/create",worker,token=token)
+        self.assertEqual(r.status_code,201)
+        wid=r.json()["id"]
+        other=Client(enforce_csrf_checks=True)
+        csrf=other.get("/api/v1/auth/session/").json()["csrfToken"]
+        login=self.post("login",{"phone":worker["phone"],"password":worker["password"]},other,csrf)
+        self.assertEqual(login.status_code,200)
+        self.assertEqual(login.json()["user"]["role"],"worker")
+        self.assertEqual(other.get("/api/v1/auth/workers/").status_code,403)
+        self.assertEqual(self.post("workers/change",{"id":wid,"action":"disable"},token=token).status_code,200)
+        self.assertIsNone(other.get("/api/v1/auth/session/").json()["user"])
+        self.assertEqual(self.post("workers/change",{"id":wid,"action":"reset","password":"Nouveau!Suivi9342"},token=token).status_code,200)
+        self.assertIsNone(other.get("/api/v1/auth/session/").json()["user"])
+
+    def test_worker_assignment_validated_by_owner(self):
+        from flocks.models import Farm, House
+        r=self.post("register",self.data)
+        token=r.json()["csrfToken"]
+        e=Exploitation.objects.get()
+        farm=Farm.objects.create(exploitation=e,name="F1")
+        house=House.objects.create(farm=farm,name="P1",capacity=100)
+        data={"name":"Fermier","phone":"70012345","password":"Suivi!Bamako4827","scope":f"house:{house.pk}"}
+        r=self.post("workers/create",data,token=token)
+        self.assertEqual(r.status_code,201)
+        self.assertEqual(r.json()["scope"],data["scope"])
+        wid=r.json()["id"]
+        other=Exploitation.objects.create(owner=get_user_model().objects.create_user(username="foreign"),name="Foreign")
+        foreign=Farm.objects.create(exploitation=other,name="F2")
+        self.assertEqual(self.post("workers/change",{"id":wid,"action":"assign","scope":f"farm:{foreign.pk}"},token=token).status_code,400)
+        self.assertEqual(self.post("workers/change",{"id":wid,"action":"assign","scope":"all"},token=token).json()["scope"],"all")

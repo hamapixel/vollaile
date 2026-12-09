@@ -116,3 +116,167 @@
 /* P08 — company document identity and in-app preview */
 .company-app-logo{width:34px;height:34px;object-fit:contain;background:#fff;border-radius:9px;padding:3px;flex:none}.profile-panel{gap:8px}.profile-panel h2,.profile-panel p{margin:4px 0}.profile-settings-link{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;text-align:left}.document-settings h2{font-size:1rem}.document-logo-edit{display:flex;align-items:center;gap:12px;min-width:0}.document-logo-edit>img,.document-logo-edit>svg{width:70px;height:70px;object-fit:contain;border:1px solid var(--border);border-radius:10px;padding:6px;background:#fff;color:#064e3b;flex:none}.document-logo-edit>div{min-width:0;flex:1}.document-file{display:grid;gap:5px;min-width:0;font-size:.8rem}.document-file input{width:100%;max-width:100%;font-size:.75rem}.document-settings textarea{width:100%;min-width:0;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--ink);padding:10px;font:inherit;resize:vertical}.document-example{margin-top:14px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px}.document-example-title{text-align:center;font-weight:800;font-size:.85rem;margin:14px 0}.document-example-lines{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.8rem}.document-letterhead{display:flex;align-items:center;gap:12px;padding:0 0 12px;margin:0 0 14px;border-bottom:2px solid var(--green);min-width:0}.document-logo{width:64px;height:64px;display:grid;place-items:center;flex:none;color:var(--green)}.document-logo img{width:100%;height:100%;object-fit:contain}.document-company{display:grid;gap:3px;min-width:0;flex:1;overflow-wrap:anywhere}.document-company strong{color:var(--green);font-size:1.15rem;line-height:1.2}.document-company span{font-size:.77rem;color:var(--muted);white-space:pre-line}.document-footer{border-top:1px solid var(--border);margin-top:16px;padding:10px 0;text-align:center;font-size:.76rem;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}.document-preview-toolbar{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--border);padding:10px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.document-preview-toolbar>strong{flex:1;font-size:.9rem}.document-preview-toolbar .primary{width:auto;min-height:40px;padding:9px 12px;margin:0;font-size:.78rem}.document-preview-toolbar .secondary-action{font-size:.78rem;padding:8px}.preview-format{display:grid;gap:3px;font-size:.7rem}.preview-format select{max-width:100%;border:1px solid var(--border);background:var(--surface);color:var(--ink);padding:7px;border-radius:8px;font-size:.8rem}.document-preview-open{padding-bottom:20px;max-width:none;background:#e7ece8}.document-preview-open .hero,.document-preview-open nav,.document-preview-open main>:not(:has(.daily-report)):not(.daily-report),.document-preview-open .daily-workspace>:not(.daily-report),.document-preview-open .finance-workspace>:not(.daily-report),.document-preview-open .reports-workspace>:not(.daily-report),.document-preview-open .report-actions{display:none!important}.document-preview-open main{max-width:900px;margin:auto;padding:12px}.document-preview-open .daily-report{--surface:#fff;--bg:#f5f7f5;--ink:#172a23;--muted:#46564e;--green:#064e3b;--border:#d9dfda;color:var(--ink);background:white;box-shadow:0 3px 14px #00000014;padding:clamp(12px,4vw,32px);border-radius:4px}.document-preview-open .daily-report .metric{color:var(--ink)}.document-preview-open .daily-report .report-section{color:var(--ink)}
 @media print{.document-preview-toolbar{display:none!important}.document-preview-open main{padding:0;max-width:none}.document-preview-open .daily-report{box-shadow:none;border:0;padding:0}.document-letterhead{break-inside:avoid}.document-footer{break-inside:avoid}.document-preview-open .app{padding:0}}
+
+/* P09 — subscription and install */
+.subscription-banner{display:grid;gap:4px;border:1px solid #e0bb75;background:#fff0d7;color:#764a13;border-radius:12px;padding:12px;margin-bottom:12px;font-size:.83rem}.subscription-banner .small-action{color:inherit;justify-self:start}.subscription-title{display:flex;gap:12px;align-items:center;margin-bottom:14px;color:var(--green)}.subscription-title h2{margin:0 0 5px}.subscription-panel .report-lines strong{overflow-wrap:anywhere}.install-panel .secondary-action{width:100%;justify-content:center;margin-top:8px}.install-panel.compact{margin-top:10px}.commercial-link{display:block;text-align:center;color:var(--green);font-size:.85rem;font-weight:650;margin:16px 0 5px}.profile-panel .install-panel{width:100%}
+
+.cycle-note{font-size:.8rem;color:inherit;background:var(--surface,transparent);border:1px solid var(--border,#d9d9cd);border-radius:10px;padding:10px;line-height:1.5;overflow-wrap:anywhere}.house-actions{display:grid;justify-items:end;gap:7px}.house-actions .secondary-action,.lot-cycle-action .secondary-action{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;font-size:.78rem;padding:7px 10px}.lot-card:has(.lot-cycle-action){flex-wrap:wrap}.lot-cycle-action{flex:0 0 100%;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--border,#d9d9cd);padding-top:9px}.lot-cycle-action small{flex:1;min-width:100px}.farm-form label small{font-weight:400;line-height:1.4}
+
+.chick-stock-card{background:var(--surface,#fffdf8);border:1px solid var(--border,#d9d9cd);border-radius:14px;padding:14px;display:grid;gap:10px;margin:10px 0;min-width:0}.chick-stock-card .section-head{flex-wrap:wrap;margin:0;gap:6px}.chick-stock-card .section-head h2{overflow-wrap:anywhere}.chick-stock-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.chick-stock-summary span{display:grid;gap:4px;padding:8px;border:1px solid var(--border,#d9d9cd);border-radius:9px;font-size:.75rem;overflow-wrap:anywhere}.chick-stock-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--border,#d9d9cd);padding-top:10px}.chick-stock-row div{display:grid;min-width:0;overflow-wrap:anywhere;gap:3px}.chick-stock-row button{min-height:44px;flex:none}.farm-tabs:has(button:nth-child(5)){display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}.farm-tabs:has(button:nth-child(5)) button{padding-inline:3px;font-size:clamp(.65rem,2.8vw,.85rem);min-width:0;overflow-wrap:anywhere}
+
+.stats-workspace{display:grid;gap:12px;min-width:0}.stats-panel{border:1px solid var(--border,#d9d9cd);border-radius:14px;padding:14px;background:var(--surface,#fffdf8);min-width:0}.stats-panel h2{margin:0 0 10px;font-size:1rem}.stats-workspace .metric strong{font-size:clamp(.9rem,4vw,1.35rem);overflow-wrap:anywhere}.stats-legend{display:flex;gap:16px;font-size:.75rem;margin:10px 0}.stats-legend span:before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:#148061;margin-right:6px}.stats-legend span:nth-child(2):before{background:#c45b49}.stats-chart-row{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border,#d9d9cd)}.stats-track{height:7px;background:#dce5dd;border-radius:8px;overflow:hidden;margin:5px 0}.stats-track span{display:block;height:100%;background:#148061;border-radius:8px}.stats-track.expense span{background:#c45b49}.stats-values{display:grid;gap:2px;text-align:right;font-size:.72rem}.stats-chart-row>small{font-size:.72rem}.stats-panel>p{font-size:.8rem}.stats-panel .report-note{display:block;margin-top:8px}
+
+.day-switch{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center}.day-switch input,.daily-filter-grid select{min-width:0;width:100%;padding:10px;border:1px solid var(--border);background:var(--surface);color:var(--ink);border-radius:10px;min-height:44px;font-size:16px}.daily-filter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.daily-filter-grid label{display:grid;gap:5px;font-size:.8rem;font-weight:650}.monitor-card{width:100%;text-align:left}.monitor-card>div{flex:1;min-width:0;overflow-wrap:anywhere}.monitor-done,.monitor-pending{display:inline-flex;align-items:center;gap:4px;font-size:.72rem;white-space:nowrap;border-radius:7px;padding:5px;color:#205c37;background:#dbeee0}.monitor-pending{color:#785013;background:#ffedce}.worker-card{background:var(--surface);border:1px solid var(--border);padding:14px;border-radius:14px;margin:10px 0}.worker-card .section-head{justify-content:flex-start;gap:10px}.worker-card .section-head>div{flex:1;min-width:0;overflow-wrap:anywhere}.worker-card small{display:block}.worker-actions{display:flex;gap:8px;flex-wrap:wrap}.worker-actions button{flex:1;min-height:44px;font-size:.8rem}.daily-toolbar h2{font-size:1rem;flex:1;margin:0}.day-switch button:disabled{opacity:.45}
+
+.worker-day{display:grid;gap:10px}.worker-day h2{font-size:1.05rem;margin:6px 0}.worker-day .daily-toolbar>div{min-width:0;overflow-wrap:anywhere}.worker-day .daily-toolbar small{display:block;color:var(--muted);font-size:.8rem}.worker-progress,.worker-task{border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:13px;min-width:0}.worker-progress>div{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.85rem}.worker-progress progress{width:100%;height:9px;margin-top:12px;accent-color:var(--green)}.worker-day .worker-metrics{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}.worker-task-head{display:flex;align-items:flex-start;gap:9px}.worker-task-head>svg{flex:none;color:var(--green)}.worker-task-head>div{flex:1;min-width:0;display:grid;gap:4px;overflow-wrap:anywhere}.worker-task-head small{color:var(--muted);font-size:.76rem}.worker-task .primary{width:100%;margin-top:12px;min-height:46px}.worker-day .farm-card{margin:0;min-height:60px}.worker-day .monitor-card>span{font-size:.75rem}.app nav[aria-label="Navigation fermier"] button{flex:1;min-width:0}.app nav[aria-label="Navigation fermier"] button span{font-size:.72rem;white-space:nowrap}.worker-day .small-action{min-height:44px}
+
+/* Compact receipts and daily statements; keep the in-app preview before native print. */
+.compact-document{max-width:620px;margin-inline:auto}
+.compact-document .document-letterhead{gap:9px;padding-bottom:8px;margin-bottom:9px}
+.compact-document .document-logo{width:48px;height:48px}
+.compact-document .report-heading{margin:0 0 8px;gap:7px;justify-content:space-between}
+.compact-document .report-symbol{width:30px;height:30px}
+.compact-document .report-symbol svg{width:18px;height:18px}
+.compact-document .report-identity{padding:8px;gap:5px 10px;margin-bottom:8px}
+.compact-document .report-identity dd{margin-top:2px}
+.compact-document .report-section{padding:7px 0 2px}
+.compact-document .report-section h3{margin:0 0 3px}
+.compact-document .report-section h3 svg{width:16px;height:16px}
+.compact-document .report-lines>div{padding:3px 0;gap:8px}
+.compact-document .report-note{margin:5px 0}
+.compact-document .report-observations{margin:4px 0}
+.compact-document .document-footer{margin-top:8px;padding:6px 0}
+.compact-actions .complete-day{grid-column:1/-1}
+.compact-actions .secondary-action:last-child{flex:1}
+.report-warning{color:#a35b13;font-weight:650}
+.receipt-client{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 0 12px}
+.receipt-client>div{min-width:0;display:grid;gap:3px;overflow-wrap:anywhere}
+.receipt-client small,.receipt-client span{font-size:.72rem;color:var(--muted)}
+.receipt-client strong{font-size:.85rem}
+.receipt-items{border-collapse:collapse;width:100%;table-layout:fixed;font-size:.78rem}
+.receipt-items th,.receipt-items td{text-align:right;padding:8px 4px;border-bottom:1px solid var(--border);vertical-align:top;overflow-wrap:anywhere}
+.receipt-items th:first-child,.receipt-items td:first-child{text-align:left;width:45%}
+.receipt-items th{background:var(--bg);color:var(--green)}
+.receipt-items td small{display:block;color:var(--muted);font-size:.67rem}
+.receipt-totals{display:grid;gap:4px;margin-top:10px;font-size:.83rem}
+.receipt-totals>div{display:flex;justify-content:space-between;gap:8px;padding:4px 0}
+.receipt-totals strong{text-align:right;overflow-wrap:anywhere}
+.receipt-grand-total{border-block:1px solid var(--border);color:var(--green);font-size:1.05rem;font-weight:750}
+.document-preview-open:has(.document-preview-toolbar[data-paper="a5"]) main{max-width:580px}
+.document-preview-open .compact-document{max-width:100%;padding:clamp(12px,3vw,22px)}
+.document-preview-open .document-preview-toolbar{position:sticky;top:0;flex-wrap:wrap}
+@media(max-width:480px){.document-preview-toolbar>strong{order:-1;flex:0 0 100%}.document-preview-toolbar .primary{flex:1}.receipt-items{font-size:.73rem}.compact-actions{grid-template-columns:1fr 1.4fr}}
+@media print{body:has(.document-preview-toolbar[data-paper="a5"]) .document-preview-open main{max-width:none!important;padding:0!important}body:has(.daily-report) .compact-document{max-width:none!important;margin:0!important;padding:0!important;box-shadow:none!important;font-size:10pt}body:has(.daily-report) .compact-document .report-heading{padding-bottom:5px;border-bottom:1px solid #064e3b} .compact-document .document-company strong{font-size:12pt}.compact-document .document-company span{font-size:8pt}.compact-document .report-lines>div,.compact-document .receipt-items,.compact-document .receipt-totals{font-size:9pt}.compact-document .report-section h3{font-size:10pt}.compact-document .report-identity dt,.compact-document .report-note{font-size:8pt}.compact-document .report-identity dd{font-size:9pt}.compact-document .report-heading h2{font-size:13pt}.compact-document .receipt-grand-total{font-size:12pt}.compact-document .receipt-items tr,.compact-document .receipt-totals{break-inside:avoid}.compact-document{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+
+/* Mobile-first lot cards: identity and count first, actions on a dedicated row. */
+.app .farm-help{margin:10px 0;background:var(--surface)}
+.farm-help p{font-size:.85rem;line-height:1.55;margin:8px 0;overflow-wrap:anywhere}
+.app .farm-card.lot-card{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:13px;max-width:100%}
+.app .lot-card-main{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:start;gap:9px;min-width:0}
+.lot-card-main>svg{color:var(--green);margin-top:2px}
+.app .lot-card-info{min-width:0;overflow-wrap:anywhere}
+.app .lot-card-info>strong{display:block;font-size:.96rem;line-height:1.35;font-weight:700;word-break:normal;overflow-wrap:anywhere}
+.app .lot-card-info small{font-size:.78rem;line-height:1.45;display:block;overflow-wrap:anywhere}
+.app .lot-card-info small svg{vertical-align:-2px;margin-right:2px}
+.app .lot-card-info .lot-ref{font-size:.7rem;font-variant-numeric:tabular-nums}
+.app .lot-card .lot-count{min-width:0;max-width:100%;text-align:right}
+.app .lot-card .lot-count strong{font-size:1.18rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.app .lot-card .lot-count small{font-size:.72rem;justify-content:flex-end}
+.lot-cycle-note{margin:0;color:var(--muted);font-size:.78rem;line-height:1.45;overflow-wrap:anywhere}
+.app .lot-card-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border-top:1px solid var(--border);padding-top:9px}
+.app .lot-card-actions>button:only-child{grid-column:1/-1}
+.app .lot-card-actions button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;max-width:100%;min-height:44px;padding:7px;font-size:.8rem;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+.app .lot-card-actions svg{flex:none}
+.app .farm-form-panel,.app .farm-form,.app .farm-form label,.app .farm-form input,.app .farm-form select{min-width:0;max-width:100%}
+.app .farm-form input,.app .farm-form select{font-size:16px;font-family:inherit}
+.app .monitor-card>div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:360px){.app .lot-card-main{grid-template-columns:22px minmax(0,1fr) auto;gap:7px}.app .lot-card .lot-count strong{font-size:1rem}.app .lot-card-actions button{font-size:.75rem}.app .lot-card-info>strong{font-size:.9rem}}
+@media(max-width:320px){.app .lot-card-main{grid-template-columns:22px minmax(0,1fr)}.app .lot-card .lot-count{grid-column:2;text-align:left}.app .lot-card .lot-count small{display:inline;margin-left:5px}.app .lot-card-actions{grid-template-columns:minmax(0,1fr)}}
+
+/* A single branded SweetAlert2 confirmation, responsive and independent of page layout. */
+.swal2-container{z-index:20000}
+.swal2-popup.aviculture-success-popup{max-width:calc(100vw - 28px);border-radius:22px;box-shadow:0 20px 65px #123b302e;font-family:inherit;overflow:hidden}
+.swal2-title.aviculture-success-title{font-size:1.1rem;line-height:1.4;padding:0 10px;overflow-wrap:anywhere;font-weight:750}
+.swal2-image.aviculture-success-hen{margin:8px auto 12px;object-fit:contain;border-radius:50%;background:#f4f0e5;box-shadow:0 0 0 7px #e4eee5}
+.swal2-confirm.aviculture-success-confirm{border-radius:11px;min-height:44px;min-width:105px;font-weight:700;margin:6px}
+.swal2-timer-progress-bar.aviculture-success-progress{background:#5caa83}
+@media(prefers-reduced-motion:reduce){.swal2-popup.aviculture-success-popup,.swal2-container:has(.aviculture-success-popup){animation:none!important}}
+@media print{.swal2-container{display:none!important}}
+
+/* Compact labels and report typography, without altering stored identifiers. */
+.app .daily-selector>*{min-width:0}
+.app .daily-selector select,.app .daily-selector input{width:100%;min-width:0;font-size:16px}
+.app .daily-selector label{min-width:0}
+.app .report-heading>div:not(.report-symbol){flex:1;min-width:0;overflow-wrap:anywhere}
+.app .report-heading p{font-size:.75rem;line-height:1.4}
+.app .report-lot-name{font-weight:650;color:var(--ink)}
+.app .report-lines>div{min-width:0;gap:10px}
+.app .report-lines dt,.app .report-lines span{min-width:0;overflow-wrap:anywhere}
+.app .report-lines dd,.app .report-lines strong{flex-shrink:0;font-variant-numeric:tabular-nums}
+.app .farm-card>div,.app .chick-stock-row>div,.app .daily-history>div{min-width:0;overflow-wrap:anywhere}
+.app .farm-card small,.app .daily-history small{line-height:1.45}
+.app .daily-selector label:first-child select{text-overflow:ellipsis}
+@media screen and (max-width:480px){.app .daily-selector{grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:10px}.app .daily-selector input,.app .daily-selector select{min-height:44px}.app .daily-report .report-lines>div{padding-block:4px}.app .report-heading .report-status{flex-shrink:0;font-size:.65rem}.app .compact-actions button{min-width:0;white-space:normal;line-height:1.3}}
+
+
+/* Compact mobile workspace. Screen only: preserve receipt/report print layout. */
+@media screen and (max-width:760px){
+ .app:not(.document-preview-open){padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+ .app main{padding:12px 14px;min-width:0}
+ .app .workspace-hero{padding:max(7px,env(safe-area-inset-top)) 14px 9px}
+ .app .workspace-hero .brand{gap:7px}
+ .app .workspace-hero .brand strong{font-size:1.04rem}
+ .app .workspace-hero .brand>svg{width:32px;height:32px}
+ .app .workspace-hero .tools{gap:5px}
+ .app .workspace-hero .tools button{width:44px;height:44px;padding:7px}
+ .app .workspace-hero .workspace-heading{margin-top:5px;padding-top:6px;gap:7px}
+ .app .workspace-hero .workspace-heading h1{font-size:1.12rem}
+ .app .workspace-hero .workspace-heading .scope{padding:5px 8px;font-size:.72rem}
+ .app h2{font-size:1.05rem;line-height:1.35}
+ .app .primary,.app .secondary-action{min-height:44px;padding:9px 11px;gap:7px;font-size:.85rem;line-height:1.3;border-radius:10px;white-space:normal;overflow-wrap:anywhere}
+ .app .primary{margin-block:12px}
+ .app .primary svg,.app .secondary-action svg{width:18px;height:18px;flex:none}
+ .app .metrics,.app .finance-summary{gap:8px}
+ .app .metric{padding:12px;border-radius:12px;gap:6px}
+ .app .metric strong{font-size:clamp(1.1rem,4.9vw,1.5rem)}
+ .app .metric span{font-size:.8rem}
+ .app .metric>svg{width:22px;height:22px}
+ .app .finance-summary .metric{min-height:78px}
+ .app .finance-summary .metric strong{font-size:clamp(.95rem,4.3vw,1.25rem)}
+ .app .farm-form-panel{padding:12px;border-radius:13px}
+ .app .farm-form,.app .auth-form{gap:10px}
+ .app .farm-form label,.app .auth-form>label{gap:5px;font-size:.83rem}
+ .app .farm-form input:not([type=checkbox]):not([type=radio]),.app .farm-form select,.app .auth-form input:not([type=checkbox]):not([type=radio]){min-height:44px;padding:8px 10px;font-size:16px;border-radius:10px;max-width:100%}
+ .app .auth-form .phone-input,.app .auth-form .password-input{min-height:46px;border-radius:10px}
+ .app .auth-form .phone-input input,.app .auth-form .password-input input{border-radius:0}
+ .app .farm-tabs{gap:3px;padding:3px;border-radius:11px}
+ .app .farm-tabs button{min-height:44px;font-size:.76rem;padding:5px 3px;overflow-wrap:anywhere}
+ .app .farm-search{padding-inline:10px}
+ .app .farm-search input{min-height:44px;font-size:16px}
+ .app .daily-field{min-height:52px;padding:6px 9px;margin-bottom:7px}
+ .app .daily-field label{font-size:.83rem}
+ .app .daily-field .stepper button{min-height:44px}
+ .app .daily-save-bar{bottom:calc(66px + env(safe-area-inset-bottom));padding:5px 0}
+ .app .daily-save-bar .primary,.app .report-actions .primary{margin:0}
+ .app .farm-card,.app .farm-card.lot-card{padding:11px}
+ .app .lot-card-actions button{padding:7px;min-height:44px;font-size:.77rem}
+ .app .empty-state{padding:16px;margin:12px 0}
+ .app .error{padding:10px;font-size:.85rem;line-height:1.4}
+ .app>nav{padding:5px 6px calc(5px + env(safe-area-inset-bottom));gap:3px}
+ .app>nav button{min-height:50px;font-size:.71rem;gap:3px}
+ .app>nav button svg{width:22px;height:22px}
+ .app.auth-app{padding-bottom:0}
+ .app.auth-app .auth-hero{padding:12px 16px 27px;padding-top:max(12px,env(safe-area-inset-top))}
+ .app.auth-app .auth-main{padding:18px 16px max(18px,env(safe-area-inset-bottom))}
+ .app .auth-heading{margin-bottom:13px}
+ .app .auth-form .primary{margin:4px 0 0;min-height:44px}
+ .app .auth-demo{min-height:44px}
+ .app .auth-switch{margin-top:8px}
+ .app .document-preview-toolbar{gap:6px}
+ .app .document-preview-toolbar button{min-height:44px}
+}
+@media screen and (max-width:350px){
+ .app main{padding-inline:10px}
+ .app .workspace-hero{padding-inline:10px}
+ .app .farm-tabs button{font-size:.7rem}
+}

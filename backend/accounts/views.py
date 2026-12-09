@@ -13,10 +13,10 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
-from .models import Exploitation
+from .models import Exploitation, FarmWorker
 
 User = get_user_model()
-ACTIVITIES = {"chair", "pondeuses", "couvoir"}
+ACTIVITIES = {"chair", "pondeuses", "couvoir", "poussins"}
 
 
 def failure(message, status=400):
@@ -65,12 +65,18 @@ def owner_data(request):
     if not request.user.is_authenticated:
         return None
     farm = Exploitation.objects.filter(owner=request.user).first()
+    role = "owner"
     if farm is None:
-        return None
+        worker = FarmWorker.objects.select_related("exploitation").filter(user=request.user,active=True,user__is_active=True).first()
+        if worker is None:
+            return None
+        farm = worker.exploitation
+        role = "worker"
     return {
+        "role": role,
         "name": request.user.first_name,
         "phone": request.user.username,
-        "exploitation": {"id": farm.pk, "name": farm.name, "locality": farm.locality, "activities": farm.activities, "document_settings": farm.document_settings},
+        "exploitation": {"id": farm.pk, "name": farm.name, "locality": farm.locality, "activities": farm.activities, "document_settings": farm.document_settings, "subscription": {"plan":farm.subscription_plan,"status":farm.access_status,"until":farm.access_until.isoformat(),"can_write":farm.can_write}},
     }
 
 
@@ -139,7 +145,7 @@ def sign_in(request):
     if not phone or not isinstance(password, str) or len(password) > 128:
         return failure("Téléphone ou mot de passe incorrect.", 401)
     user = authenticate(request, username=phone, password=password)
-    if user is None or not Exploitation.objects.filter(owner=user).exists():
+    if user is None or not (Exploitation.objects.filter(owner=user).exists() or FarmWorker.objects.filter(user=user,active=True).exists()):
         return failure("Téléphone ou mot de passe incorrect.", 401)
     login(request, user)
     return JsonResponse(session_data(request))

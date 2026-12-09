@@ -1,3 +1,4 @@
+import {notifySuccess} from './successAlert'
 import { useState } from 'react'
 import { ArrowLeft, Bell, Bird, CalendarDays, Check, ChevronRight, CircleX, Egg, House, Layers, Minus, Moon, Package, Plus, Save, ShoppingCart, Sun, Syringe, Wheat } from 'lucide-react'
 import { initialDaily, saleableEggs, validateDaily } from './daily'
@@ -12,11 +13,10 @@ export default function Demo(){
   const [saved,setSaved] = useState<Daily>(initialDaily)
   const [done,setDone] = useState(false)
   const [dark,setDark] = useState(false)
-  const [message,setMessage] = useState('')
   const [error,setError] = useState('')
-  function go(p:Page){ setPage(p); setError(''); setMessage(''); if(p==='Saisie') setDaily(saved) }
+  function go(p:Page){ setPage(p); setError('');  if(p==='Saisie') setDaily(saved) }
   function change(key:keyof Daily,value:number){setDaily(d=>({...d,[key]:Math.max(0,value)}));setError('')}
-  function save(){const issue=validateDaily(daily,100);if(issue){setError(issue);return} setSaved({...daily});go('Accueil');setMessage('Journée enregistrée dans la démonstration.')}
+  function save(){const issue=validateDaily(daily,100);if(issue){setError(issue);return} setSaved({...daily});go('Accueil');notifySuccess('Journée enregistrée dans la démonstration.')}
   const cards=[{label:'Poules vivantes',value:100-saved.losses,Icon:Bird},{label:'Œufs du jour',value:saved.eggs,Icon:Egg},{label:'Stock',value:(saleableEggs(saved)-60>=0?saleableEggs(saved)-60:0)+' œufs',Icon:Package},{label:'Ventes',value:money(6000),Icon:ShoppingCart}]
   return <div className={'app '+(dark?'dark':'')}>
     <header className="hero">
@@ -27,7 +27,7 @@ export default function Demo(){
     </header>
     <main>
       <p className="demo">Mode démonstration · données fictives, non sauvegardées</p>
-      {message&&<p className="success" role="status">{message}</p>}
+      
       {page==='Accueil'&&<>
         <div className="metrics">{cards.map(({label,value,Icon})=><article key={label} className="metric"><Icon size={30}/><span>{label}</span><strong>{value}</strong></article>)}</div>
         <button className="primary" onClick={()=>go('Saisie')}><Plus/> Saisir la journée</button>
@@ -38,7 +38,7 @@ export default function Demo(){
         {error&&<p role="alert" className="error">{error}</p>}
         <button className="primary" type="submit"><Save/> Enregistrer</button>
       </form>}
-      {page==='Vaccins'&&<><article className="vaccine"><Syringe size={34}/><span className="status">{done?'Réalisé':'À faire'}</span><h2>Vaccination du lot</h2><p><CalendarDays size={20}/> Date prévue · 12 décembre</p>{!done&&<button className="primary" onClick={()=>{setDone(true);setMessage('Vaccination marquée comme réalisée dans la démonstration.')}}><Check/> Marquer comme réalisé</button>}</article><h2>Historique</h2><article className="history"><Syringe/><div><strong>Vaccination (exemple)</strong><small>15 novembre</small></div><span className="status">Réalisé</span></article></>}
+      {page==='Vaccins'&&<><article className="vaccine"><Syringe size={34}/><span className="status">{done?'Réalisé':'À faire'}</span><h2>Vaccination du lot</h2><p><CalendarDays size={20}/> Date prévue · 12 décembre</p>{!done&&<button className="primary" onClick={()=>{setDone(true);notifySuccess('Vaccination marquée comme réalisée dans la démonstration.')}}><Check/> Marquer comme réalisé</button>}</article><h2>Historique</h2><article className="history"><Syringe/><div><strong>Vaccination (exemple)</strong><small>15 novembre</small></div><span className="status">Réalisé</span></article></>}
       {page==='Lots'&&<article className="history"><Bird size={32}/><div><h2>Lot Pondeuses 01</h2><small>{100-saved.losses} poules vivantes · Poulailler 1</small></div></article>}
       {page==='Ventes'&&<article className="metric"><ShoppingCart size={30}/><span>Exemple de ventes du jour</span><strong>{money(6000)}</strong><p>La caisse et les factures seront disponibles dans une phase métier ultérieure.</p></article>}
     </main>

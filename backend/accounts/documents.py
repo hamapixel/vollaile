@@ -73,6 +73,8 @@ def save_document_settings(request):
         e=Exploitation.objects.select_for_update().filter(owner=request.user).first()
         if e is None:
             return failure("Exploitation inaccessible.",403)
+        if not e.can_write:
+            return failure("Accès en lecture seule. Renouvelez votre abonnement.",403)
         e.document_settings=values
         e.save(update_fields=["document_settings"])
     return JsonResponse(session_data(request))

@@ -1,7 +1,7 @@
 from django.urls import path
-from .views import overview, create_farm, create_house, create_flock
+from .views import overview, create_farm, create_house, create_flock, update_house, update_cycle, rename_flock
 
-from .production import daily, save_daily
+from .production import daily, save_daily, daily_context, daily_summary
 
 from .inventory import stock_overview, create_item, move_stock, health_overview, create_task, complete_task
 
@@ -12,6 +12,8 @@ from .finance import finance_report, finance_overview, create_sale, pay_sale, cr
 from .reporting import production_report, notifications
 
 urlpatterns = [
+    path('daily/context/',daily_context),
+    path('daily/summary/',daily_summary),
     path('reports/production/', production_report),
     path('notifications/', notifications),
     path('finance/', finance_overview),
@@ -37,4 +39,7 @@ urlpatterns = [
     path("farms/", create_farm),
     path("houses/", create_house),
     path("lots/", create_flock),
+    path("houses/update/", update_house),
+    path("lots/cycle/", update_cycle),
+    path("lots/rename/", rename_flock),
 ]

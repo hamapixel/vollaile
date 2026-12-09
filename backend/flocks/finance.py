@@ -23,7 +23,7 @@ def sales_for(e):
 
 
 def sold_birds(lot, **filters):
-    return total(lot.sales.filter(product="bird", **filters), "quantity")
+    return total(lot.sales.filter(product="bird", **filters), F("quantity") * F("pack_size"))
 
 
 def egg_balance(lot):
@@ -67,7 +67,7 @@ def method(data,key="method",optional=False):
 def sale_data(s):
     payments=[{"id":p.pk,"day":p.day.isoformat(),"amount":p.amount,"method":p.method} for p in s.payments.all().order_by("id")]
     paid=s.initial_paid+sum(p["amount"] for p in payments)
-    return {"id":s.pk,"reference":s.reference,"lot_id":s.flock_id,"lot_reference":s.flock.reference,
+    return {"id":s.pk,"reference":s.reference,"lot_id":s.flock_id,"lot_reference":s.flock.reference,"strain":s.flock.strain,
             "day":s.day.isoformat(),"product":s.product,"unit":s.unit,"quantity":s.quantity,
             "pack_size":s.pack_size,"weight_grams":s.weight_grams,"unit_price":s.unit_price,"total":s.total,
             "customer":s.customer,"phone":s.phone,"initial_paid":s.initial_paid,"initial_method":s.initial_method,
@@ -94,7 +94,7 @@ def finance_overview(request,e):
     outstanding=sales.annotate(extra_paid=Coalesce(Sum("payments__amount"),0,output_field=BigIntegerField())).filter(total__gt=F("initial_paid")+F("extra_paid"))
     shown=sales.filter(Q(pk__in=recent_ids)|Q(pk__in=outstanding.values("pk")))
     return JsonResponse({"sales":[sale_data(s) for s in shown],"expenses":[expense_data(x) for x in expenses[:100]],
-        "lots":[{"id":l.pk,"reference":l.reference,"kind":l.kind,"living_count":l.living_count,"eggs_available":egg_balance(l),"revenue":total(l.sales,"total"),"recorded_expenses":total(l.expenses,"amount")} for l in lots],
+        "lots":[{"id":l.pk,"reference":l.reference,"name":l.name,"kind":l.kind,"strain":l.strain,"initial_count":l.initial_count,"purchase_cost":l.purchase_cost,"sold_count":sold_birds(l),"losses":total(l.daily_records,"losses"),"living_count":l.living_count,"eggs_available":egg_balance(l),"revenue":total(l.sales,"total"),"recorded_expenses":total(l.expenses,"amount")} for l in lots],
         "today":{"revenue":total(period,"total"),"received":received,"expenses":total(expenses.filter(day=today),"amount")},
         "totals":{"revenue":total(sales,"total"),"received":all_received,"expenses":total(expenses,"amount"),"due":total(sales,"total")-all_received}})
 
@@ -117,9 +117,9 @@ def create_sale(data,e):
         amount=qty*pack
         value=qty*price
     elif product=="bird":
-        if unit not in {"unit","kg"} or pack!=1 or (unit=="kg" and not weight) or (unit=="unit" and weight):
+        if unit not in {"unit","kg","carton"} or (unit!="carton" and pack!=1) or (unit=="kg" and not weight) or (unit!="kg" and weight) or (unit=="carton" and (lot.kind!="poussins" or not lot.strain.strip())):
             raise ValueError("Unité de vente des volailles invalide.")
-        amount=qty
+        amount=qty*pack
         value=(weight*price+500)//1000 if unit=="kg" else qty*price
     else:
         raise ValueError("Produit invalide.")
@@ -142,7 +142,7 @@ def create_sale(data,e):
         return failure("Quantité disponible insuffisante.",409)
     sale=Sale.objects.create(request_id=key,day=timezone.localdate(),**values)
     if product=="bird":
-        lot.living_count-=qty
+        lot.living_count-=amount
         lot.save(update_fields=["living_count"])
     return JsonResponse(sale_data(sale),status=201)
 

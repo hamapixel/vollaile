@@ -1,4 +1,5 @@
 from django.db import models
+from django.conf import settings
 from django.utils import timezone
 from accounts.models import Exploitation
 
@@ -28,10 +29,12 @@ class House(models.Model):
 
 class Flock(models.Model):
     house = models.ForeignKey(House, on_delete=models.PROTECT, related_name="flocks")
+    name = models.CharField(max_length=100, blank=True, default="")
     kind = models.CharField(max_length=16, choices=KINDS)
     strain = models.CharField(max_length=100, blank=True)
     arrival_date = models.DateField()
     arrival_age = models.PositiveIntegerField(default=0)
+    sale_age = models.PositiveIntegerField(null=True, blank=True)
     initial_count = models.PositiveIntegerField()
     living_count = models.PositiveIntegerField()
     origin = models.CharField(max_length=120, blank=True)
@@ -80,6 +83,7 @@ class DailyRevision(models.Model):
     record = models.ForeignKey(DailyRecord, on_delete=models.PROTECT, related_name="revisions")
     version = models.PositiveIntegerField()
     snapshot = models.JSONField()
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="aviculture_daily_revisions")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
