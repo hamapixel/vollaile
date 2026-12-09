@@ -8,11 +8,32 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET, require_POST
 from .models import Exploitation, FarmWorker
 from .views import body, failure, phone_number
+from flocks.models import Farm, House
 
 User=get_user_model()
 
 def worker_data(w):
-    return {"id":w.pk,"name":w.user.first_name,"phone":w.user.username,"active":w.active and w.user.is_active}
+    return {"id":w.pk,"name":w.user.first_name,"phone":w.user.username,"active":w.active and w.user.is_active,
+            "scope":f"house:{w.house_id}" if w.house_id else f"farm:{w.farm_id}" if w.farm_id else "all",
+            "scope_label":f"{w.house.farm.name} · {w.house.name}" if w.house_id else w.farm.name if w.farm_id else "Toute l’exploitation"}
+
+def assignment(e, scope):
+    if scope == "all":
+        return None, None
+    if not isinstance(scope,str):
+        raise ValueError("Affectation invalide.")
+    kind,sep,raw=scope.partition(":")
+    if not sep or not raw.isascii() or not raw.isdigit() or len(raw)>18:
+        raise ValueError("Affectation invalide.")
+    if kind=="farm":
+        farm=Farm.objects.filter(exploitation=e,pk=int(raw)).first()
+        if farm:
+            return farm,None
+    if kind=="house":
+        house=House.objects.filter(farm__exploitation=e,pk=int(raw)).first()
+        if house:
+            return None,house
+    raise ValueError("Cette affectation est inaccessible.")
 
 @never_cache
 @require_GET
@@ -20,7 +41,7 @@ def workers(request):
     e=Exploitation.objects.filter(owner=request.user).first() if request.user.is_authenticated else None
     if e is None:
         return failure("Accès réservé au propriétaire.",403)
-    return JsonResponse({"workers":[worker_data(w) for w in e.workers.select_related("user").order_by("id")]})
+    return JsonResponse({"workers":[worker_data(w) for w in e.workers.select_related("user","farm","house__farm").order_by("id")]})
 
 @never_cache
 @require_POST
@@ -39,10 +60,13 @@ def create_worker(request):
             e=Exploitation.objects.select_for_update().filter(owner=request.user).first()
             if e is None or not e.can_write:
                 return failure("Accès réservé au propriétaire avec abonnement valide.",403)
+            farm,house=assignment(e,data.get("scope","all"))
             validate_password(password,User(username=phone,first_name=name.strip()))
             user=User.objects.create_user(username=phone,first_name=name.strip(),password=password)
-            worker=FarmWorker.objects.create(user=user,exploitation=e)
+            worker=FarmWorker.objects.create(user=user,exploitation=e,farm=farm,house=house)
             return JsonResponse(worker_data(worker),status=201)
+    except ValueError as exc:
+        return failure(str(exc))
     except ValidationError as exc:
         return failure(" ".join(exc.messages))
     except IntegrityError:
@@ -53,7 +77,7 @@ def create_worker(request):
 @csrf_protect
 def change_worker(request):
     data=body(request)
-    if data is None or type(data.get("id")) is not int or data.get("action") not in {"disable","reset"}:
+    if data is None or type(data.get("id")) is not int or data.get("action") not in {"disable","reset","assign"}:
         return failure("Données invalides.")
     if not request.user.is_authenticated:
         return failure("Accès réservé au propriétaire.",403)
@@ -65,7 +89,12 @@ def change_worker(request):
             w=e.workers.select_for_update().select_related("user").filter(pk=data["id"]).first()
             if w is None:
                 return failure("Fermier introuvable.",404)
-            if data["action"]=="disable":
+            if data["action"]=="assign":
+                if not e.can_write:
+                    return failure("Renouvelez votre abonnement.",403)
+                w.farm,w.house=assignment(e,data.get("scope"))
+                w.save(update_fields=["farm","house"])
+            elif data["action"]=="disable":
                 w.active=False
                 w.user.is_active=False
                 w.user.set_unusable_password()
@@ -84,5 +113,7 @@ def change_worker(request):
                 w.active=True
                 w.save(update_fields=["active"])
             return JsonResponse(worker_data(w))
+    except ValueError as exc:
+        return failure(str(exc))
     except ValidationError as exc:
         return failure(" ".join(exc.messages))

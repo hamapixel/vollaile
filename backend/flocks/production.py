@@ -5,6 +5,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 from accounts.views import failure
+from accounts.models import FarmWorker
 from .models import Flock, House, Farm, StockItem, DailyRecord, DailyRevision, Sale
 from .views import worker_scoped, mutation, integer, string, farm_data, house_data, flock_data
 from .inventory import feed_changes, apply_movement, item_data
@@ -12,6 +13,19 @@ from .finance import sold_birds, check_daily_ledger
 
 FIELDS = ("eggs", "broken", "feed_grams", "losses", "weighed_count", "weighed_grams", "notes", "feed_item_id")
 
+
+def assigned_houses(exploitation, actor):
+    houses=House.objects.filter(farm__exploitation=exploitation)
+    if actor is None or actor.pk==exploitation.owner_id:
+        return houses
+    member=FarmWorker.objects.filter(user=actor,exploitation=exploitation,active=True,user__is_active=True).first()
+    if member is None:
+        return houses.none()
+    if member.house_id:
+        return houses.filter(pk=member.house_id)
+    if member.farm_id:
+        return houses.filter(farm_id=member.farm_id)
+    return houses
 
 def total_losses(query):
     return query.aggregate(total=Sum("losses"))["total"] or 0
@@ -58,7 +72,7 @@ def daily(request, exploitation):
             raise ValueError()
     except (ValueError, TypeError):
         return failure("Lot invalide.")
-    lot = Flock.objects.filter(pk=lot_id, house__farm__exploitation=exploitation).first()
+    lot = Flock.objects.filter(pk=lot_id,house__in=assigned_houses(exploitation,request.user)).first()
     if lot is None:
         return failure("Lot introuvable.", 404)
     try:
@@ -72,7 +86,7 @@ def daily(request, exploitation):
 @mutation
 def save_daily(data, exploitation, actor=None):
     lot_id = integer(data, "lot_id", 1, 2**63-1)
-    lot = Flock.objects.select_for_update().filter(pk=lot_id, house__farm__exploitation=exploitation).first()
+    lot = Flock.objects.select_for_update().filter(pk=lot_id,house__in=assigned_houses(exploitation,actor)).first()
     if lot is None:
         return failure("Lot introuvable.", 404)
     day = date_for(lot, string(data, "day", 10, True))
@@ -138,9 +152,12 @@ def save_daily(data, exploitation, actor=None):
 @require_GET
 @worker_scoped
 def daily_context(request,exploitation):
-    farms=Farm.objects.filter(exploitation=exploitation).order_by("id")
-    houses=House.objects.filter(farm__exploitation=exploitation).order_by("id")
-    lots=Flock.objects.filter(house__farm__exploitation=exploitation).order_by("-id")
+    houses=assigned_houses(exploitation,request.user).order_by("id")
+    farms=Farm.objects.filter(exploitation=exploitation)
+    if request.user.pk!=exploitation.owner_id:
+        farms=farms.filter(pk__in=houses.order_by().values("farm_id"))
+    farms=farms.order_by("id")
+    lots=Flock.objects.filter(house__in=houses).order_by("-id")
     rows=[flock_data(l) for l in lots]
     for row in rows:
         row.pop("purchase_cost",None)
@@ -157,7 +174,7 @@ def daily_summary(request,exploitation):
             raise ValueError()
     except (ValueError,TypeError):
         return failure("Date invalide.")
-    lots=Flock.objects.filter(house__farm__exploitation=exploitation,arrival_date__lte=day).select_related("house__farm").order_by("-id")
+    lots=Flock.objects.filter(house__in=assigned_houses(exploitation,request.user),arrival_date__lte=day).select_related("house__farm").order_by("-id")
     # Batch the ledger totals and the latest author instead of querying every lot individually.
     records=DailyRecord.objects.filter(flock__in=lots.order_by())
     losses={r["flock_id"]:r["total"] for r in records.filter(day__lt=day).values("flock_id").annotate(total=Sum("losses"))}

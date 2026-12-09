@@ -84,3 +84,20 @@ class AuthTests(TestCase):
         self.assertIsNone(other.get("/api/v1/auth/session/").json()["user"])
         self.assertEqual(self.post("workers/change",{"id":wid,"action":"reset","password":"Nouveau!Suivi9342"},token=token).status_code,200)
         self.assertIsNone(other.get("/api/v1/auth/session/").json()["user"])
+
+    def test_worker_assignment_validated_by_owner(self):
+        from flocks.models import Farm, House
+        r=self.post("register",self.data)
+        token=r.json()["csrfToken"]
+        e=Exploitation.objects.get()
+        farm=Farm.objects.create(exploitation=e,name="F1")
+        house=House.objects.create(farm=farm,name="P1",capacity=100)
+        data={"name":"Fermier","phone":"70012345","password":"Suivi!Bamako4827","scope":f"house:{house.pk}"}
+        r=self.post("workers/create",data,token=token)
+        self.assertEqual(r.status_code,201)
+        self.assertEqual(r.json()["scope"],data["scope"])
+        wid=r.json()["id"]
+        other=Exploitation.objects.create(owner=get_user_model().objects.create_user(username="foreign"),name="Foreign")
+        foreign=Farm.objects.create(exploitation=other,name="F2")
+        self.assertEqual(self.post("workers/change",{"id":wid,"action":"assign","scope":f"farm:{foreign.pk}"},token=token).status_code,400)
+        self.assertEqual(self.post("workers/change",{"id":wid,"action":"assign","scope":"all"},token=token).json()["scope"],"all")

@@ -54,3 +54,5 @@ class FarmWorker(models.Model):
     exploitation = models.ForeignKey(Exploitation, on_delete=models.PROTECT, related_name="workers")
     active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    farm = models.ForeignKey("flocks.Farm", null=True, blank=True, on_delete=models.PROTECT, related_name="assigned_workers")
+    house = models.ForeignKey("flocks.House", null=True, blank=True, on_delete=models.PROTECT, related_name="assigned_workers")

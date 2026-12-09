@@ -137,3 +137,20 @@ class ProductionTests(TestCase):
         worker.active=False
         worker.save()
         self.assertEqual(self.save().status_code,403)
+
+    def test_worker_assignment_limits_all_daily_endpoints(self):
+        from accounts.models import FarmWorker
+        u=get_user_model().objects.create_user(username="assigned-worker")
+        other=House.objects.create(farm=self.farm,name="P2",capacity=100)
+        w=FarmWorker.objects.create(user=u,exploitation=self.exploitation,house=other)
+        self.client.force_login(u)
+        base="/api/v1/flocks/daily/"
+        self.assertEqual(self.client.get(base+"context/").json()["lots"],[])
+        self.assertEqual(self.client.get(base+"summary/",{"day":str(self.day)}).json()["rows"],[])
+        self.assertEqual(self.client.get(base,{"lot_id":self.lot.pk,"day":str(self.day)}).status_code,404)
+        self.assertEqual(self.save().status_code,404)
+        w.house=None
+        w.farm=self.farm
+        w.save()
+        self.assertEqual(self.client.get(base+"context/").json()["lots"][0]["id"],self.lot.pk)
+        self.assertEqual(self.save().status_code,201)
