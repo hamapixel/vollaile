@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'react'
+import LoadingScreen from './LoadingScreen'
 import {Bird,House as HouseIcon,Layers,Plus,ArrowLeft,MapPin,CalendarDays,Search,ChevronRight,Egg,Wheat,Activity,ClipboardList,Syringe,Package,Pencil,Target} from 'lucide-react'
 import {flockRequest,kinds,occupation,today,cycleStatus} from './flocks'
 import type {Overview,Kind,House,Flock} from './flocks'
@@ -55,7 +56,7 @@ export default function FarmWorkspace({user,page,token,onLots,onDaily,onHealth,o
      setTab(form==='farm'?'farms':(form==='house'||form==='editHouse')?'houses':'lots');setForm(null);setNotice('Enregistrement réussi.');await refresh()
    }catch(e){setError(e instanceof Error?e.message:'Impossible d’enregistrer.')}finally{setBusy(false)}
  }
- if(loading&&!data)return <p role="status">Chargement de votre exploitation…</p>
+ if(loading&&!data)return <LoadingScreen label="Chargement de votre exploitation…"/>
  if(!data)return <><p role="alert" className="error">{error}</p><button className="primary" onClick={()=>void refresh()}>Réessayer</button></>
  const next:Form=!data.farms.length?'farm':!data.houses.length?'house':'lot'
  const selectedHouse=data.houses.find(h=>h.id===Number(house))

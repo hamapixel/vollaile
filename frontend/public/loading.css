@@ -1,0 +1,11 @@
+/* Shared, lightweight startup indicator: the hen stays still; only the ring rotates. */
+.av-loading{display:grid;justify-items:center;align-content:center;gap:12px;padding:24px;min-height:220px;color:#104b39;text-align:center;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.av-loading-full{min-height:100vh;min-height:100dvh;background:#faf7ef;padding:24px;box-sizing:border-box}
+.av-loading-dark,.app.dark .av-loading{background:#101e19;color:#eef7f1}
+.av-loading-ring{display:grid;place-items:center;position:relative;width:106px;height:106px;border-radius:50%;background:#fffdf8;box-shadow:0 5px 20px #173e3012}
+.av-loading-ring:after{content:"";position:absolute;inset:-7px;border:3px solid #d7e5db;border-top-color:#08604a;border-right-color:#d8a34f;border-radius:50%;animation:av-loading-spin 1.1s linear infinite}
+.av-loading-ring img{width:82px;height:82px;object-fit:contain}
+.av-loading strong{font-size:1.18rem;letter-spacing:-.02em;margin-top:5px}
+.av-loading span{font-size:.82rem;opacity:.78}
+@keyframes av-loading-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.av-loading-ring:after{animation:none}}
