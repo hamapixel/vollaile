@@ -1,3 +1,5 @@
+from datetime import timedelta
+from django.utils import timezone
 import json
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
@@ -21,6 +23,19 @@ class AuthTests(TestCase):
         self.assertEqual(response.json()["user"]["phone"], "+22370123456")
         self.assertEqual(Exploitation.objects.count(), 1)
         self.assertTrue(get_user_model().objects.get().check_password(self.data["password"]))
+
+    def test_public_registration_cannot_grant_paid_access(self):
+        payload = {**self.data, "plan": "annual", "subscription_plan": "annual", "access_until": "2099-12-31", "suspended": False, "is_superuser": True}
+        response = self.post("register", payload)
+        self.assertEqual(response.status_code, 201)
+        farm = Exploitation.objects.get()
+        self.assertEqual(farm.subscription_plan, "trial")
+        self.assertEqual(farm.access_until, timezone.localdate() + timedelta(days=13))
+        self.assertFalse(farm.owner.is_superuser)
+        self.assertEqual(response.json()["user"]["exploitation"]["subscription"]["status"], "trial")
+        self.assertEqual(self.client.post(f"/api/v1/platform/companies/{farm.pk}/access/", json.dumps({"action": "grant", "plan": "annual", "until": "2099-12-31"}), content_type="application/json", HTTP_X_CSRFTOKEN=response.json()["csrfToken"]).status_code, 403)
+        farm.refresh_from_db()
+        self.assertEqual(farm.subscription_plan, "trial")
 
     def test_duplicate(self):
         self.assertEqual(self.post("register", self.data).status_code, 201)
